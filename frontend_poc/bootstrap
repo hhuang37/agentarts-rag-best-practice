@@ -1,0 +1,40 @@
+#!/bin/sh
+# AgentArts RAG frontend PoC bootstrap for Huawei Cloud FunctionGraph HTTP functions.
+# FunctionGraph HTTP functions must run the web server on 127.0.0.1:8000 and start it
+# from a bootstrap file at the root of the code package. server.py is stdlib-only and
+# compatible with Python 3.10+.
+set -eu
+
+case "$0" in
+  */*) SCRIPT_DIR=$(CDPATH= cd -- "${0%/*}" && pwd) ;;
+  *) SCRIPT_DIR=$(pwd) ;;
+esac
+CODE_ROOT=${RUNTIME_CODE_ROOT:-$SCRIPT_DIR}
+SERVER_PY="$CODE_ROOT/server.py"
+
+if [ ! -f "$SERVER_PY" ]; then
+  echo "bootstrap: server.py not found at $SERVER_PY" >&2
+  exit 1
+fi
+
+PYTHON_BIN=""
+for candidate in /opt/function/runtime/python3.*/rtsp/python/bin/python3; do
+  if [ -x "$candidate" ]; then
+    PYTHON_BIN="$candidate"
+    break
+  fi
+done
+
+if [ -z "$PYTHON_BIN" ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN=$(command -v python3)
+  fi
+fi
+
+if [ -z "$PYTHON_BIN" ]; then
+  echo "bootstrap: python3 runtime not found (checked /opt/function/runtime/python3.*/rtsp/python/bin/python3 and PATH)" >&2
+  exit 127
+fi
+
+export PYTHONUNBUFFERED=1
+exec "$PYTHON_BIN" -u "$SERVER_PY"

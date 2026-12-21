@@ -1,0 +1,59 @@
+# =============================================================================
+# Strict .dockerignore for Huawei Cloud AgentArts Runtime slim cloud image
+# NEVER allow local secrets, API keys, virtualenvs, local indices, or tests
+# into the Docker build context.
+# =============================================================================
+
+# Secrets, credentials & local environment files
+# Root-anchored patterns are kept and mirrored with `**/` so nested copies can
+# never leak into the build context either.
+.env
+.env.*
+**/.env
+**/.env.*
+各种API-KEY/
+**/各种API-KEY/
+*apiKey*.json
+**/*apiKey*.json
+*.apiKey.json
+**/*.apiKey.json
+credentials.csv
+**/credentials.csv
+**/*credentials*
+*.pem
+**/*.pem
+*.key
+**/*.key
+*.p12
+**/*.p12
+*.pfx
+**/*.pfx
+secrets/
+**/secrets/
+
+# Virtual environments & local wheels
+.venv/
+venv/
+*.whl
+
+# Large local data, raw PDFs, local vector indices & evaluation outputs
+data/raw/
+data/index/
+evals/runs/
+
+# Tests & dev caches
+tests/
+.git/
+.gitignore
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/*.py[cod]
+*$py.class
+**/*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/

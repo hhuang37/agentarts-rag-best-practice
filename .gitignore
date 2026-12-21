@@ -1,0 +1,45 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.pfx
+*credentials*
+secrets/
+各种API-KEY/
+*apiKey*.json
+*.apiKey.json
+
+# Virtual environments
+.venv/
+venv/
+
+# Raw downloaded PDFs, local vector index & evaluation run outputs
+data/raw/*.pdf
+data/raw/*.PDF
+data/index/
+evals/runs/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+*.whl
+
+# Private / internal demo materials & unredacted console screenshots (local only)
+docs/assets/agentarts-console/
+docs/agentarts-console-step-by-step.md
+docs/customer-architecture-brief.md
+docs/demo-materials-2026-12-22/
+data/processed/
+
+# Archived legacy architecture diagrams (local only; superseded by new SVG assets)
+docs/assets/archive/

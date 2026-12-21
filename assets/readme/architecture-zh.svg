@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="848" viewBox="0 0 1200 848"
+     role="img" aria-labelledby="arch-zh-title arch-zh-desc">
+  <title id="arch-zh-title">AgentArts RAG 系统架构</title>
+  <desc id="arch-zh-desc">三层架构：三栏 Web UI 与零依赖 BFF；AgentArts Runtime 运行 LangGraph 7 节点状态图（recall_memory、retrieve、rerank、grade_evidence、generate_with_citations 或 safe_refuse、save_memory）；可插拔后端——本地混合检索或 AgentArts 知识库工作流、AgentArts 记忆库、OpenAI 兼容大模型、AgentArts OTel 观测与 5 维评估。</desc>
+
+  <defs>
+    <style>
+      .sans   { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+      .mono   { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .eyebrow  { font-size: 14px; letter-spacing: 3px; fill: #6B7280; }
+      .maintitle { font-size: 28px; font-weight: 700; fill: #1A1D21; }
+      .boxeyebrow { font-size: 13px; letter-spacing: 1.5px; fill: #6B7280; }
+      .boxtitle   { font-size: 20px; font-weight: 700; fill: #1A1D21; }
+      .boxsub     { font-size: 18px; fill: #6B7280; }
+      .node       { font-size: 20px; fill: #1A1D21; }
+      .nodebranch { font-size: 20px; font-weight: 700; }
+      .note       { font-size: 18px; fill: #6B7280; }
+      .flowlabel  { font-size: 18px; fill: #0F4C81; }
+      .switchtag  { font-size: 18px; fill: #0F4C81; }
+      .minipane   { font-size: 18px; fill: #374151; }
+      .footer     { font-size: 18px; fill: #6B7280; }
+    </style>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="8" refX="7.5" refY="4" orient="auto">
+      <polygon points="0 0, 8 4, 0 8" fill="#0F4C81"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="9" markerHeight="8" refX="7.5" refY="4" orient="auto">
+      <polygon points="0 0, 8 4, 0 8" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+
+  <!-- Board -->
+  <rect x="0" y="0" width="1200" height="848" rx="16" fill="#FAFAF8" stroke="#E2DFD6" stroke-width="1.5"/>
+
+  <!-- ===================== 标题 ===================== -->
+  <text class="mono eyebrow" x="64" y="44">ARCHITECTURE</text>
+  <text class="sans maintitle" x="64" y="80">LangGraph 7 节点 RAG · 本地 / 云端可插拔后端</text>
+
+  <!-- Legend -->
+  <g id="legend">
+    <line x1="850" y1="58" x2="886" y2="58" stroke="#0F4C81" stroke-width="2.5"/>
+    <text class="sans note" x="896" y="64">请求链路</text>
+    <line x1="850" y1="84" x2="886" y2="84" stroke="#9CA3AF" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text class="sans note" x="896" y="90">切换 / 观测</text>
+  </g>
+
+  <!-- ===================== 第一层：三栏 Web UI + 零依赖 BFF ===================== -->
+  <g id="layer-ui">
+    <rect x="64" y="96" width="1072" height="110" rx="12" fill="#F3F4F6" stroke="#D6D3CA" stroke-width="1.5"/>
+    <text class="mono boxeyebrow" x="88" y="118">WEB UI + ZERO-DEPENDENCY BFF</text>
+
+    <g id="mini-browser">
+      <rect x="88" y="130" width="300" height="62" rx="6" fill="#FFFFFF" stroke="#C9C5BC" stroke-width="1.5"/>
+      <line x1="88" y1="146" x2="388" y2="146" stroke="#E5E1D8" stroke-width="1.5"/>
+      <circle cx="100" cy="138" r="3" fill="#C9C5BC"/><circle cx="110" cy="138" r="3" fill="#C9C5BC"/><circle cx="120" cy="138" r="3" fill="#C9C5BC"/>
+      <rect x="98"  y="152" width="62"  height="32" rx="4" fill="#EEF1F4"/>
+      <rect x="166" y="152" width="128" height="32" rx="4" fill="#E8EEF4"/>
+      <rect x="300" y="152" width="80"  height="32" rx="4" fill="#EEF1F4"/>
+      <text class="sans minipane" x="129" y="172" text-anchor="middle">会话</text>
+      <text class="sans minipane" x="230" y="172" text-anchor="middle">对话</text>
+      <text class="sans minipane" x="340" y="172" text-anchor="middle">证据</text>
+      <rect x="286" y="160" width="16" height="13" rx="3" fill="#0F4C81"/>
+    </g>
+
+    <g id="bff-box">
+      <rect x="420" y="130" width="330" height="62" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="mono boxtitle" x="585" y="156" text-anchor="middle">frontend_poc/server.py</text>
+      <text class="sans boxsub" x="585" y="182" text-anchor="middle">零依赖 BFF · /healthz · /api/chat</text>
+    </g>
+
+    <g id="deploy-box">
+      <rect x="786" y="130" width="330" height="62" rx="8" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
+      <text class="sans boxsub" x="951" y="160" text-anchor="middle">本地 127.0.0.1:8000 直接运行，或</text>
+      <text class="sans boxsub" x="951" y="184" text-anchor="middle">3 个文件部署到华为云 ECS</text>
+    </g>
+  </g>
+
+  <!-- BFF -> Runtime 箭头 -->
+  <line x1="585" y1="206" x2="585" y2="238" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <text class="mono flowlabel" x="600" y="228">POST /invocations</text>
+
+  <!-- ===================== 第二层：AgentArts Runtime（LangGraph） ===================== -->
+  <g id="layer-runtime">
+    <rect x="64" y="244" width="620" height="444" rx="12" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
+    <text class="mono boxeyebrow" x="88" y="272" fill="#0F4C81">AGENTARTS RUNTIME · LANGGRAPH STATEGRAPH</text>
+
+    <g id="nodes">
+      <rect x="150" y="286" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="mono node" x="290" y="313" text-anchor="middle">recall_memory</text>
+
+      <rect x="150" y="352" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="mono node" x="290" y="379" text-anchor="middle">retrieve</text>
+
+      <rect x="150" y="418" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="mono node" x="290" y="445" text-anchor="middle">rerank</text>
+
+      <rect x="150" y="484" width="280" height="42" rx="8" fill="#E8EEF4" stroke="#0F4C81" stroke-width="2"/>
+      <text class="mono node" x="290" y="511" text-anchor="middle">grade_evidence</text>
+
+      <rect x="84"  y="560" width="200" height="42" rx="8" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
+      <text class="mono nodebranch" x="184" y="587" text-anchor="middle" fill="#C8102E">safe_refuse</text>
+
+      <rect x="340" y="560" width="300" height="42" rx="8" fill="#FFFFFF" stroke="#2E7D32" stroke-width="2"/>
+      <text class="mono nodebranch" x="490" y="587" text-anchor="middle" fill="#2E7D32">generate_with_citations</text>
+
+      <rect x="150" y="626" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="mono node" x="290" y="653" text-anchor="middle">save_memory</text>
+    </g>
+
+    <text class="sans note" x="184" y="548" text-anchor="middle" fill="#C8102E">证据不足</text>
+    <text class="sans note" x="490" y="548" text-anchor="middle" fill="#2E7D32">证据充分</text>
+
+    <g id="runtime-arrows" stroke="#6B7280" stroke-width="2">
+      <line x1="290" y1="328" x2="290" y2="348"/>
+      <line x1="290" y1="394" x2="290" y2="414"/>
+      <line x1="290" y1="460" x2="290" y2="480"/>
+      <line x1="290" y1="526" x2="290" y2="556" fill="none"/>
+      <path d="M 290 526 L 290 540 L 184 540 L 184 556" fill="none"/>
+      <path d="M 290 526 L 290 540 L 490 540 L 490 556" fill="none"/>
+      <path d="M 184 602 L 184 616 L 290 616 L 290 622" fill="none"/>
+      <path d="M 490 602 L 490 616 L 290 616 L 290 622" fill="none"/>
+    </g>
+    <polygon points="286,346 294,346 290,351" fill="#6B7280"/>
+    <polygon points="286,412 294,412 290,417" fill="#6B7280"/>
+    <polygon points="286,478 294,478 290,483" fill="#6B7280"/>
+
+    <text class="sans note" x="448" y="312">按 actor_id</text>
+    <text class="sans note" x="448" y="336">跨会话召回</text>
+    <text class="sans note" x="448" y="385">Top-12 候选切片</text>
+    <text class="sans note" x="448" y="451">精排保留 Top-4</text>
+    <text class="sans note" x="448" y="507">LLM 证据门控</text>
+  </g>
+
+  <!-- ===================== 第三层：可插拔后端（右列） ===================== -->
+  <g id="layer-backends">
+
+    <g id="retrieval-box">
+      <rect x="744" y="244" width="392" height="208" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
+      <text class="mono boxeyebrow" x="768" y="272">PLUGGABLE RETRIEVAL</text>
+      <rect x="764" y="286" width="352" height="56" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
+      <text class="sans boxtitle" x="940" y="310" text-anchor="middle">本地混合检索 · 零云费</text>
+      <text class="sans boxsub" x="940" y="334" text-anchor="middle">Qdrant Local + BM25 + RRF · BGE ONNX</text>
+      <text class="mono switchtag" x="940" y="368" text-anchor="middle">&#8646; .env 一行切换 &#8646;</text>
+      <text class="mono switchtag" x="940" y="394" text-anchor="middle">RETRIEVER_BACKEND = local | agentarts_kb</text>
+      <rect x="764" y="396" width="352" height="44" rx="8" fill="#E8F4EB" stroke="#2E7D32" stroke-width="1.5"/>
+      <text class="sans boxtitle" x="940" y="418" text-anchor="middle" fill="#1A1D21">AgentArts KB 工作流 · 云端</text>
+      <text class="sans boxsub" x="940" y="438" text-anchor="middle">混合检索 + 内置重排</text>
+    </g>
+
+    <g id="memory-box">
+      <rect x="744" y="476" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
+      <text class="sans boxtitle" x="940" y="510" text-anchor="middle">AgentArts 记忆库</text>
+      <text class="sans boxsub" x="940" y="536" text-anchor="middle">跨会话长期记忆 · 按 actor_id 严格隔离</text>
+    </g>
+
+    <g id="llm-box">
+      <rect x="744" y="588" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
+      <text class="sans boxtitle" x="940" y="622" text-anchor="middle">OpenAI 兼容大模型</text>
+      <text class="sans boxsub" x="940" y="648" text-anchor="middle">MiniMax / MaaS / GLM · 对话 + 证据评分</text>
+    </g>
+
+    <g id="otel-box">
+      <rect x="744" y="700" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
+      <text class="sans boxtitle" x="940" y="734" text-anchor="middle">AgentArts 观测 + 评估</text>
+      <text class="sans boxsub" x="940" y="760" text-anchor="middle">OTel 探针：一条 trace_id 贯穿全部节点</text>
+      <text class="sans boxsub" x="940" y="782" text-anchor="middle">5 维离线评估（12 题基准）</text>
+    </g>
+  </g>
+
+  <!-- ===================== 跨列连线 ===================== -->
+  <g id="cross-links" stroke="#0F4C81" stroke-width="2" fill="none">
+    <path d="M 430 307 L 704 307 L 704 496 L 742 496" marker-end="url(#arrow-blue)"/>
+    <path d="M 430 373 L 716 373 L 716 340 L 742 340" marker-end="url(#arrow-blue)"/>
+    <path d="M 430 505 L 688 505 L 688 624 L 742 624" marker-end="url(#arrow-blue)"/>
+    <path d="M 640 581 L 688 581"/>
+    <path d="M 430 647 L 672 647 L 672 536 L 742 536" marker-end="url(#arrow-blue)"/>
+  </g>
+  <path d="M 684 660 L 724 660 L 724 744 L 742 744" stroke="#9CA3AF" stroke-width="2"
+        stroke-dasharray="7 5" fill="none" marker-end="url(#arrow-gray)"/>
+  <text class="mono note" x="770" y="700" fill="#6B7280">OTLP export</text>
+
+  <!-- ===================== 底注 ===================== -->
+  <text class="sans footer" x="600" y="824" text-anchor="middle">LangGraph 编排层与后端解耦 —— 仅改 .env 一行即可在本地与华为云 AgentArts 之间切换，业务代码零改动。</text>
+</svg>
