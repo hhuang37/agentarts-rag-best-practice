@@ -1,7 +1,7 @@
 [English](README.md) · [简体中文](README.zh-CN.md)
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="AgentArts RAG — a reproducible 7-node LangGraph RAG pipeline with 1-to-1 citation, evidence gating, memory isolation, and a one-line local/cloud switch">
+  <img src="./assets/readme/hero.svg?v=10d7f28" width="100%" alt="AgentArts RAG — a reproducible 7-node LangGraph RAG pipeline with 1-to-1 citation, evidence gating, memory isolation, and a one-line local/cloud switch">
 </p>
 
 <p align="center">
