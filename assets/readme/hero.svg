@@ -18,6 +18,16 @@
       .citetag   { font-size: 13px; font-weight: 600; fill: #0F4C81; }
       .citetag-inv { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
     </style>
+    <!-- Shared arrowhead for the state-graph connectors: tip lands exactly on the target border -->
+    <marker id="chain-arrow" viewBox="0 0 10 10" refX="10" refY="5"
+            markerWidth="6" markerHeight="6" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6B7280"/>
+    </marker>
+    <!-- Smaller arrow for the short fork/merge arms, so a straight landing stays visible -->
+    <marker id="chain-arrow-sm" viewBox="0 0 10 10" refX="10" refY="5"
+            markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6B7280"/>
+    </marker>
   </defs>
 
   <!-- Board -->
@@ -62,20 +72,19 @@
       <text class="mono nodelabel" x="810" y="308" text-anchor="middle">save memory</text>
     </g>
 
-    <!-- chain connectors -->
-    <g id="chain-arrows" stroke="#6B7280" stroke-width="1.5">
-      <line x1="810" y1="108" x2="810" y2="118"/>
-      <line x1="810" y1="150" x2="810" y2="160"/>
-      <line x1="810" y1="192" x2="810" y2="202"/>
-      <line x1="810" y1="234" x2="810" y2="244"/>
-      <path d="M 810 234 L 810 240 L 752 240 L 752 244" fill="none"/>
-      <path d="M 810 234 L 810 240 L 868 240 L 868 244" fill="none"/>
-      <path d="M 752 276 L 752 282 L 810 282 L 810 286" fill="none"/>
-      <path d="M 868 276 L 868 282 L 810 282 L 810 286" fill="none"/>
+    <!-- chain connectors: one shared marker, arrows land exactly on each target border -->
+    <g id="chain-arrows" fill="none" stroke="#6B7280" stroke-width="1.5" marker-end="url(#chain-arrow)">
+      <!-- straight vertical links -->
+      <line x1="810" y1="108" x2="810" y2="120"/>
+      <line x1="810" y1="150" x2="810" y2="162"/>
+      <line x1="810" y1="192" x2="810" y2="204"/>
+      <!-- grade evidence -> generate / refuse (rounded fork, no duplicate stub) -->
+      <path d="M 810 234 C 810 236, 752 236, 752 238 L 752 246" marker-end="url(#chain-arrow-sm)"/>
+      <path d="M 810 234 C 810 236, 868 236, 868 238 L 868 246" marker-end="url(#chain-arrow-sm)"/>
+      <!-- generate / refuse -> save memory (rounded convergence) -->
+      <path d="M 752 276 C 752 278, 810 278, 810 280 L 810 288" marker-end="url(#chain-arrow-sm)"/>
+      <path d="M 868 276 C 868 278, 810 278, 810 280 L 810 288" marker-end="url(#chain-arrow-sm)"/>
     </g>
-    <polygon points="806,116 814,116 810,124" fill="#6B7280"/>
-    <polygon points="806,158 814,158 810,166" fill="#6B7280"/>
-    <polygon points="806,200 814,200 810,208" fill="#6B7280"/>
   </g>
 
   <!-- ===================== Right: citation evidence cards ===================== -->
