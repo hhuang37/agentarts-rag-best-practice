@@ -1,200 +1,322 @@
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="848" viewBox="0 0 1200 848"
+     width="1200" height="1006" viewBox="0 0 1200 1006"
      role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">AgentArts RAG system architecture</title>
-  <desc id="arch-desc">Three-layer architecture: a three-column web UI with a zero-dependency BFF, an AgentArts Runtime running a LangGraph 7-node StateGraph (recall_memory, retrieve, rerank, grade_evidence, generate_with_citations or safe_refuse, save_memory), and pluggable backends — local hybrid retrieval or AgentArts KB workflow, AgentArts Memory, an OpenAI-compatible LLM, and AgentArts OTel observability plus 5-dimension evaluation.</desc>
+  <title id="arch-title">AgentArts RAG System Architecture</title>
+  <desc id="arch-desc">Four-part architecture of AgentArts RAG: (1) Three-column Web UI and zero-dependency Python stdlib BFF deployable locally or on Huawei Cloud ECS; (2) AgentArts Runtime executing a 7-node LangGraph StateGraph (recall_memory, retrieve, rerank, grade_evidence branching to safe_refuse or generate_with_citations, and save_memory); (3) Pluggable backends switched via .env — Local Hybrid retrieval or AgentArts KB Workflow, OpenAI-compatible LLM, and AgentArts Memory with per-actor isolation; and (4) AgentArts OTel Observability and 5-dimension offline evaluation.</desc>
 
   <defs>
     <style>
-      .sans   { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif; }
-      .mono   { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
-      .eyebrow  { font-size: 14px; letter-spacing: 3px; fill: #6B7280; }
-      .maintitle { font-size: 28px; font-weight: 700; fill: #1A1D21; }
-      .boxeyebrow { font-size: 13px; letter-spacing: 1.5px; fill: #6B7280; }
-      .boxtitle   { font-size: 20px; font-weight: 700; fill: #1A1D21; }
-      .boxsub     { font-size: 18px; fill: #6B7280; }
-      .node       { font-size: 20px; fill: #1A1D21; }
-      .nodebranch { font-size: 20px; font-weight: 700; }
-      .note       { font-size: 18px; fill: #6B7280; }
-      .flowlabel  { font-size: 18px; fill: #0F4C81; }
-      .switchtag  { font-size: 18px; fill: #0F4C81; }
-      .minipane   { font-size: 18px; fill: #374151; }
-      .footer     { font-size: 18px; fill: #6B7280; }
+      .sans       { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono       { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .eyebrow    { font-size: 13px; font-weight: 700; letter-spacing: 2.2px; fill: #0F4C81; }
+      .maintitle  { font-size: 27px; font-weight: 700; fill: #1A1D21; }
+      .legend     { font-size: 14.5px; fill: #4B5563; }
+      .sec-label  { font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; fill: #475569; }
+      .sec-blue   { font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; fill: #0F4C81; }
+      .sec-violet { font-size: 12.5px; font-weight: 700; letter-spacing: 1.6px; fill: #5B4B9A; }
+      .sec-meta   { font-size: 12.5px; fill: #64748B; }
+      .card-title { font-size: 18px; font-weight: 700; fill: #1A1D21; }
+      .card-sub   { font-size: 14.5px; fill: #4B5563; }
+      .card-muted { font-size: 14px; fill: #64748B; }
+      .node-name  { font-size: 17.5px; font-weight: 700; fill: #1A1D21; }
+      .node-sub   { font-size: 14px; fill: #4B5563; }
+      .pill-text  { font-size: 11.5px; font-weight: 700; letter-spacing: 0.8px; }
+      .flow-label { font-size: 13.5px; font-weight: 700; fill: #0F4C81; }
+      .rail-label { font-size: 12.5px; font-weight: 600; fill: #5B4B9A; }
+      .otel-label { font-size: 14px; font-weight: 600; fill: #475569; }
+      .pane-text  { font-size: 14.5px; font-weight: 600; fill: #334155; }
+      .switch-txt { font-size: 12.5px; font-weight: 700; fill: #0F4C81; }
+      .footer     { font-size: 14.5px; fill: #525C6A; }
     </style>
-    <marker id="arrow-blue" markerWidth="9" markerHeight="8" refX="7.5" refY="4" orient="auto">
-      <polygon points="0 0, 8 4, 0 8" fill="#0F4C81"/>
+
+    <marker id="arrow-blue" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+      <polygon points="0 0.5, 6.5 3, 0 5.5" fill="#0F4C81"/>
     </marker>
-    <marker id="arrow-gray" markerWidth="9" markerHeight="8" refX="7.5" refY="4" orient="auto">
-      <polygon points="0 0, 8 4, 0 8" fill="#9CA3AF"/>
+    <marker id="arrow-violet" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+      <polygon points="0 0.5, 6.5 3, 0 5.5" fill="#5B4B9A"/>
+    </marker>
+    <marker id="arrow-slate" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+      <polygon points="0 0.5, 6.5 3, 0 5.5" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-green" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+      <polygon points="0 0.5, 6.5 3, 0 5.5" fill="#1F6E3D"/>
+    </marker>
+    <marker id="arrow-crimson" markerWidth="7" markerHeight="6" refX="6" refY="3" orient="auto">
+      <polygon points="0 0.5, 6.5 3, 0 5.5" fill="#B91C2E"/>
     </marker>
   </defs>
 
-  <!-- Board -->
-  <rect x="0" y="0" width="1200" height="848" rx="16" fill="#FAFAF8" stroke="#E2DFD6" stroke-width="1.5"/>
+  <!-- Self-contained Architectural Canvas (crisp on GitHub Light & Dark) -->
+  <rect x="0.75" y="0.75" width="1198.5" height="1004.5" rx="18" fill="#FAFAF8" stroke="#DDD9CE" stroke-width="1.5"/>
 
-  <!-- ===================== Title ===================== -->
-  <text class="mono eyebrow" x="64" y="44">ARCHITECTURE</text>
-  <text class="sans maintitle" x="64" y="80">LangGraph 7-Node RAG &#183; Pluggable Local/Cloud Backends</text>
+  <!-- ===================== HEADER ===================== -->
+  <g id="header">
+    <text class="mono eyebrow" x="48" y="42">SYSTEM ARCHITECTURE</text>
+    <text class="sans maintitle" x="48" y="76">AgentArts RAG &#183; 7-Node LangGraph &amp; Pluggable Backends</text>
 
-  <!-- Legend -->
-  <g id="legend">
-    <line x1="850" y1="58" x2="886" y2="58" stroke="#0F4C81" stroke-width="2.5"/>
-    <text class="sans note" x="896" y="64">request flow</text>
-    <line x1="850" y1="84" x2="886" y2="84" stroke="#9CA3AF" stroke-width="2.5" stroke-dasharray="6 4"/>
-    <text class="sans note" x="896" y="90">switch / trace</text>
-  </g>
+    <!-- Compact Top-Right Legend -->
+    <g id="legend">
+      <line x1="884" y1="45" x2="916" y2="45" stroke="#0F4C81" stroke-width="2" marker-end="url(#arrow-blue)"/>
+      <text class="sans legend" x="926" y="50">Request / retrieval / LLM</text>
 
-  <!-- ===================== Layer 1: Web UI + BFF ===================== -->
-  <g id="layer-ui">
-    <rect x="64" y="96" width="1072" height="110" rx="12" fill="#F3F4F6" stroke="#D6D3CA" stroke-width="1.5"/>
-    <text class="mono boxeyebrow" x="88" y="118">WEB UI + ZERO-DEPENDENCY BFF</text>
+      <line x1="884" y1="71" x2="916" y2="71" stroke="#5B4B9A" stroke-width="2" marker-end="url(#arrow-violet)"/>
+      <text class="sans legend" x="926" y="76">Memory</text>
 
-    <!-- mini three-column browser -->
-    <g id="mini-browser">
-      <rect x="88" y="130" width="300" height="62" rx="6" fill="#FFFFFF" stroke="#C9C5BC" stroke-width="1.5"/>
-      <line x1="88" y1="146" x2="388" y2="146" stroke="#E5E1D8" stroke-width="1.5"/>
-      <circle cx="100" cy="138" r="3" fill="#C9C5BC"/><circle cx="110" cy="138" r="3" fill="#C9C5BC"/><circle cx="120" cy="138" r="3" fill="#C9C5BC"/>
-      <rect x="98"  y="152" width="62"  height="32" rx="4" fill="#EEF1F4"/>
-      <rect x="166" y="152" width="128" height="32" rx="4" fill="#E8EEF4"/>
-      <rect x="300" y="152" width="80"  height="32" rx="4" fill="#EEF1F4"/>
-      <text class="sans minipane" x="129" y="172" text-anchor="middle">Sessions</text>
-      <text class="sans minipane" x="230" y="172" text-anchor="middle">Chat</text>
-      <text class="sans minipane" x="340" y="172" text-anchor="middle">Evidence</text>
-      <rect x="286" y="160" width="16" height="13" rx="3" fill="#0F4C81"/>
-    </g>
-
-    <!-- BFF box -->
-    <g id="bff-box">
-      <rect x="420" y="130" width="330" height="62" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="mono boxtitle" x="585" y="156" text-anchor="middle">frontend_poc/server.py</text>
-      <text class="sans boxsub" x="585" y="182" text-anchor="middle">zero-dependency BFF &#183; /healthz &#183; /api/chat</text>
-    </g>
-
-    <!-- deploy box -->
-    <g id="deploy-box">
-      <rect x="786" y="130" width="330" height="62" rx="8" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
-      <text class="sans boxsub" x="951" y="160" text-anchor="middle">Run locally on 127.0.0.1:8000, or</text>
-      <text class="sans boxsub" x="951" y="184" text-anchor="middle">deploy 3 files to Huawei Cloud ECS</text>
+      <line x1="1006" y1="71" x2="1038" y2="71" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-slate)"/>
+      <text class="sans legend" x="1048" y="76">OTLP trace</text>
     </g>
   </g>
 
-  <!-- BFF -> Runtime arrow -->
-  <line x1="585" y1="206" x2="585" y2="238" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
-  <text class="mono flowlabel" x="600" y="228">POST /invocations</text>
+  <!-- ===================== 01: WEB FRONTEND & BFF ===================== -->
+  <g id="layer-frontend">
+    <rect x="48" y="102" width="1104" height="122" rx="14" fill="#F3F5F8" stroke="#D4DAE3" stroke-width="1.5"/>
+    <text class="mono sec-label" x="70" y="126">01 &#183; WEB FRONTEND &amp; ZERO-DEPENDENCY BFF</text>
 
-  <!-- ===================== Layer 2: AgentArts Runtime (LangGraph) ===================== -->
+    <!-- Card 1: Mini Three-Column Browser -->
+    <g id="ui-browser">
+      <rect x="70" y="138" width="326" height="72" rx="10" fill="#FFFFFF" stroke="#C5CDD8" stroke-width="1.5"/>
+      <line x1="70" y1="158" x2="396" y2="158" stroke="#E5E9F0" stroke-width="1"/>
+      <circle cx="84" cy="148" r="3" fill="#CBD5E1"/>
+      <circle cx="94" cy="148" r="3" fill="#CBD5E1"/>
+      <circle cx="104" cy="148" r="3" fill="#CBD5E1"/>
+      <text class="sans" x="118" y="152" font-size="12" font-weight="600" fill="#64748B">Three-Column Web UI (index.html)</text>
+
+      <rect x="78"  y="164" width="88"  height="38" rx="6" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+      <text class="sans pane-text" x="122" y="188" text-anchor="middle">Sessions</text>
+
+      <rect x="172" y="164" width="118" height="38" rx="6" fill="#EAF1F8" stroke="#B6CFE6" stroke-width="1"/>
+      <text class="sans pane-text" x="231" y="188" text-anchor="middle" fill="#0F4C81">Chat [p.X]</text>
+
+      <rect x="296" y="164" width="92"  height="38" rx="6" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1"/>
+      <text class="sans pane-text" x="342" y="188" text-anchor="middle">Evidence</text>
+    </g>
+
+    <!-- Arrow UI -> BFF -->
+    <line x1="396" y1="174" x2="425" y2="174" stroke="#0F4C81" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+    <!-- Card 2: BFF -->
+    <g id="bff-card">
+      <rect x="430" y="138" width="366" height="72" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+      <text class="mono card-title" x="613" y="168" text-anchor="middle">frontend_poc/server.py</text>
+      <text class="sans card-sub" x="613" y="193" text-anchor="middle">Python stdlib BFF &#183; /healthz &#183; /api/chat</text>
+    </g>
+
+    <!-- Card 3: Hosting Mode -->
+    <g id="hosting-card">
+      <rect x="820" y="138" width="310" height="72" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text class="sans" x="975" y="168" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1E293B">Local :8000 or Huawei Cloud ECS</text>
+      <text class="sans card-sub" x="975" y="193" text-anchor="middle">Offline Demo &#183; Live Runtime Proxy</text>
+    </g>
+  </g>
+
+  <!-- BFF -> Runtime Connector -->
+  <g id="link-bff-runtime">
+    <line x1="486" y1="224" x2="486" y2="267" stroke="#0F4C81" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+    <rect x="500" y="236" width="166" height="24" rx="12" fill="#EAF1F8" stroke="#B6CFE6" stroke-width="1"/>
+    <text class="mono flow-label" x="583" y="252" text-anchor="middle">POST /invocations</text>
+  </g>
+
+  <!-- ===================== 02: AGENTARTS RUNTIME (LANGGRAPH) ===================== -->
   <g id="layer-runtime">
-    <rect x="64" y="244" width="620" height="444" rx="12" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
-    <text class="mono boxeyebrow" x="88" y="272" fill="#0F4C81">AGENTARTS RUNTIME &#183; LANGGRAPH STATEGRAPH</text>
+    <rect x="48" y="272" width="608" height="542" rx="14" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
+    <text class="mono sec-blue" x="70" y="298">02 &#183; AGENTARTS RUNTIME &#183; LANGGRAPH</text>
+    <text class="mono sec-meta" x="634" y="298" text-anchor="end">ARM64 &#183; GET /ping &#183; MemorySaver</text>
+    <line x1="48" y1="310" x2="656" y2="310" stroke="#E5ECF4" stroke-width="1"/>
 
-    <!-- main chain: x=150 w=280 h=42 -->
-    <g id="nodes">
-      <rect x="150" y="286" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="mono node" x="290" y="313" text-anchor="middle">recall_memory</text>
-
-      <rect x="150" y="352" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="mono node" x="290" y="379" text-anchor="middle">retrieve</text>
-
-      <rect x="150" y="418" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="mono node" x="290" y="445" text-anchor="middle">rerank</text>
-
-      <rect x="150" y="484" width="280" height="42" rx="8" fill="#E8EEF4" stroke="#0F4C81" stroke-width="2"/>
-      <text class="mono node" x="290" y="511" text-anchor="middle">grade_evidence</text>
-
-      <rect x="84"  y="560" width="200" height="42" rx="8" fill="#FFFFFF" stroke="#C8102E" stroke-width="2"/>
-      <text class="mono nodebranch" x="184" y="587" text-anchor="middle" fill="#C8102E">safe_refuse</text>
-
-      <rect x="340" y="560" width="300" height="42" rx="8" fill="#FFFFFF" stroke="#2E7D32" stroke-width="2"/>
-      <text class="mono nodebranch" x="490" y="587" text-anchor="middle" fill="#2E7D32">generate_with_citations</text>
-
-      <rect x="150" y="626" width="280" height="42" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="mono node" x="290" y="653" text-anchor="middle">save_memory</text>
+    <!-- Node 1: recall_memory -->
+    <g id="node-recall-memory">
+      <rect x="70" y="324" width="564" height="52" rx="10" fill="#F8F7FC" stroke="#B8AEDF" stroke-width="1.5"/>
+      <circle cx="90" cy="350" r="4.5" fill="#5B4B9A"/>
+      <text class="mono node-name" x="106" y="347">recall_memory</text>
+      <text class="sans node-sub" x="106" y="366">Cross-session preferences &amp; semantic recall &#183; per actor_id</text>
+      <rect x="528" y="337" width="92" height="26" rx="13" fill="#ECE7FA"/>
+      <text class="mono pill-text" x="574" y="354" text-anchor="middle" fill="#5B4B9A">MEMORY</text>
     </g>
 
-    <!-- branch labels -->
-    <text class="sans note" x="184" y="548" text-anchor="middle" fill="#C8102E">insufficient</text>
-    <text class="sans note" x="490" y="548" text-anchor="middle" fill="#2E7D32">sufficient</text>
-
-    <!-- chain arrows -->
-    <g id="runtime-arrows" stroke="#6B7280" stroke-width="2">
-      <line x1="290" y1="328" x2="290" y2="348"/>
-      <line x1="290" y1="394" x2="290" y2="414"/>
-      <line x1="290" y1="460" x2="290" y2="480"/>
-      <line x1="290" y1="526" x2="290" y2="556" fill="none"/>
-      <path d="M 290 526 L 290 540 L 184 540 L 184 556" fill="none"/>
-      <path d="M 290 526 L 290 540 L 490 540 L 490 556" fill="none"/>
-      <path d="M 184 602 L 184 616 L 290 616 L 290 622" fill="none"/>
-      <path d="M 490 602 L 490 616 L 290 616 L 290 622" fill="none"/>
+    <!-- Node 2: retrieve -->
+    <g id="node-retrieve">
+      <rect x="70" y="398" width="564" height="52" rx="10" fill="#F5F9FD" stroke="#9EC0E0" stroke-width="1.5"/>
+      <circle cx="90" cy="424" r="4.5" fill="#0F4C81"/>
+      <text class="mono node-name" x="106" y="421">retrieve</text>
+      <text class="sans node-sub" x="106" y="440">Unified BaseRetriever &#183; query rewrite &#183; Top-12 candidates</text>
+      <rect x="516" y="411" width="104" height="26" rx="13" fill="#E3EEF9"/>
+      <text class="mono pill-text" x="568" y="428" text-anchor="middle" fill="#0F4C81">RETRIEVER</text>
     </g>
-    <polygon points="286,346 294,346 290,351" fill="#6B7280"/>
-    <polygon points="286,412 294,412 290,417" fill="#6B7280"/>
-    <polygon points="286,478 294,478 290,483" fill="#6B7280"/>
 
-    <!-- node side notes -->
-    <text class="sans note" x="448" y="312">cross-session,</text>
-    <text class="sans note" x="448" y="336">per actor_id</text>
-    <text class="sans note" x="448" y="385">Top-12 candidates</text>
-    <text class="sans note" x="448" y="451">keep Top-4</text>
-    <text class="sans note" x="448" y="507">LLM evidence gate</text>
+    <!-- Node 3: rerank -->
+    <g id="node-rerank">
+      <rect x="70" y="472" width="564" height="52" rx="10" fill="#F5F9FD" stroke="#9EC0E0" stroke-width="1.5"/>
+      <circle cx="90" cy="498" r="4.5" fill="#0F4C81"/>
+      <text class="mono node-name" x="106" y="495">rerank</text>
+      <text class="sans node-sub" x="106" y="514">ONNX / API / built-in rerank &#183; keep Top-4 evidence slices</text>
+      <rect x="520" y="485" width="100" height="26" rx="13" fill="#E3EEF9"/>
+      <text class="mono pill-text" x="570" y="502" text-anchor="middle" fill="#0F4C81">RERANKER</text>
+    </g>
+
+    <!-- Node 4: grade_evidence -->
+    <g id="node-grade-evidence">
+      <rect x="70" y="546" width="564" height="54" rx="10" fill="#EAF1F8" stroke="#0F4C81" stroke-width="2"/>
+      <polygon points="90,566 97,573 90,580 83,573" fill="#0F4C81"/>
+      <text class="mono node-name" x="108" y="570" fill="#0F4C81">grade_evidence</text>
+      <text class="sans node-sub" x="108" y="589" fill="#334155">Online LLM judge &#183; verifies corpus support before answering</text>
+      <rect x="520" y="560" width="100" height="26" rx="13" fill="#0F4C81"/>
+      <text class="mono pill-text" x="570" y="577" text-anchor="middle" fill="#FFFFFF">LLM GATE</text>
+    </g>
+
+    <!-- Node 5a: safe_refuse -->
+    <g id="node-safe-refuse">
+      <rect x="70" y="644" width="250" height="60" rx="10" fill="#FDF5F6" stroke="#B91C2E" stroke-width="1.8"/>
+      <text class="mono" x="195" y="670" text-anchor="middle" font-size="17" font-weight="700" fill="#B91C2E">safe_refuse</text>
+      <text class="sans" x="195" y="691" text-anchor="middle" font-size="13.5" fill="#7A2E38">Grounded refusal &#183; no fabrication</text>
+    </g>
+
+    <!-- Node 5b: generate_with_citations -->
+    <g id="node-generate">
+      <rect x="340" y="644" width="294" height="60" rx="10" fill="#F1F9F3" stroke="#1F6E3D" stroke-width="1.8"/>
+      <text class="mono" x="487" y="670" text-anchor="middle" font-size="17" font-weight="700" fill="#1F6E3D">generate_with_citations</text>
+      <text class="sans" x="487" y="691" text-anchor="middle" font-size="13.5" fill="#28593C">Top-4 evidence + prefs &#8594; [Paper, p.X]</text>
+    </g>
+
+    <!-- Node 7: save_memory -->
+    <g id="node-save-memory">
+      <rect x="70" y="740" width="564" height="52" rx="10" fill="#F8F7FC" stroke="#B8AEDF" stroke-width="1.5"/>
+      <circle cx="90" cy="766" r="4.5" fill="#5B4B9A"/>
+      <text class="mono node-name" x="106" y="763">save_memory</text>
+      <text class="sans node-sub" x="106" y="782">Persist turn by actor_id + session_id (skip flag supported)</text>
+      <rect x="528" y="753" width="92" height="26" rx="13" fill="#ECE7FA"/>
+      <text class="mono pill-text" x="574" y="770" text-anchor="middle" fill="#5B4B9A">MEMORY</text>
+    </g>
+
+    <!-- Internal Vertical & Branch Flow Connectors -->
+    <g id="internal-arrows" fill="none">
+      <line x1="352" y1="376" x2="352" y2="394" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+      <line x1="352" y1="450" x2="352" y2="468" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+      <line x1="352" y1="524" x2="352" y2="542" stroke="#64748B" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+      <!-- Conditional Fork from grade_evidence -->
+      <path d="M 352 600 L 352 613 Q 352 619 346 619 L 201 619 Q 195 619 195 625 L 195 640"
+            stroke="#B91C2E" stroke-width="1.8" marker-end="url(#arrow-crimson)"/>
+      <path d="M 352 600 L 352 613 Q 352 619 358 619 L 481 619 Q 487 619 487 625 L 487 640"
+            stroke="#1F6E3D" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+
+      <!-- Branch Label Pills (cleanly placed on horizontal arms, zero line-through-text) -->
+      <rect x="225" y="608" width="96" height="22" rx="11" fill="#FDF0F2" stroke="#E59AA3" stroke-width="1"/>
+      <text class="sans" x="273" y="623" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C2E">insufficient</text>
+
+      <rect x="379" y="608" width="84" height="22" rx="11" fill="#EAF6EE" stroke="#7CC096" stroke-width="1"/>
+      <text class="sans" x="421" y="623" text-anchor="middle" font-size="13" font-weight="700" fill="#1F6E3D">sufficient</text>
+
+      <!-- Merge into save_memory (clean vertical stem into arrowhead) -->
+      <path d="M 195 704 L 195 713 Q 195 719 201 719 L 346 719 Q 352 719 352 725 L 352 736"
+            stroke="#64748B" stroke-width="1.8"/>
+      <path d="M 487 704 L 487 713 Q 487 719 481 719 L 358 719 Q 352 719 352 725 L 352 736"
+            stroke="#64748B" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+    </g>
   </g>
 
-  <!-- ===================== Layer 3: Pluggable backends (right column) ===================== -->
+  <!-- ===================== 03: PLUGGABLE BACKENDS ===================== -->
   <g id="layer-backends">
+    <rect x="732" y="272" width="420" height="542" rx="14" fill="#F3F5F8" stroke="#D4DAE3" stroke-width="1.5"/>
+    <text class="mono sec-label" x="754" y="298">03 &#183; PLUGGABLE BACKENDS</text>
+    <text class="mono sec-meta" x="1130" y="298" text-anchor="end">.env switched</text>
+    <line x1="732" y1="310" x2="1152" y2="310" stroke="#E2E8F0" stroke-width="1"/>
 
-    <!-- Retrieval -->
-    <g id="retrieval-box">
-      <rect x="744" y="244" width="392" height="208" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
-      <text class="mono boxeyebrow" x="768" y="272">PLUGGABLE RETRIEVAL</text>
-      <rect x="764" y="286" width="352" height="56" rx="8" fill="#F3F4F6" stroke="#9CA3AF" stroke-width="1.5"/>
-      <text class="sans boxtitle" x="940" y="310" text-anchor="middle">Local Hybrid &#183; zero cloud cost</text>
-      <text class="sans boxsub" x="940" y="334" text-anchor="middle">Qdrant Local + BM25 + RRF &#183; BGE ONNX</text>
-      <text class="mono switchtag" x="940" y="368" text-anchor="middle">&#8646; switch in .env &#8646;</text>
-      <text class="mono switchtag" x="940" y="394" text-anchor="middle">RETRIEVER_BACKEND = local | agentarts_kb</text>
-      <rect x="764" y="396" width="352" height="44" rx="8" fill="#E8F4EB" stroke="#2E7D32" stroke-width="1.5"/>
-      <text class="sans boxtitle" x="940" y="418" text-anchor="middle" fill="#1A1D21">AgentArts KB Workflow &#183; cloud</text>
-      <text class="sans boxsub" x="940" y="438" text-anchor="middle">Hybrid search + built-in rerank</text>
+    <!-- Backend 1: Retrieval & Rerank -->
+    <g id="backend-retrieval">
+      <rect x="750" y="324" width="384" height="212" rx="12" fill="#FFFFFF" stroke="#C5D2DF" stroke-width="1.5"/>
+      <text class="mono sec-blue" x="768" y="346">RETRIEVAL &amp; RERANK</text>
+
+      <!-- Local Option -->
+      <rect x="766" y="356" width="352" height="58" rx="9" fill="#F4F6F9" stroke="#94A3B8" stroke-width="1.5"/>
+      <text class="sans" x="942" y="381" text-anchor="middle" font-size="16.5" font-weight="700" fill="#1A1D21">Local Hybrid &#183; Zero Cloud Cost</text>
+      <text class="sans card-sub" x="942" y="402" text-anchor="middle">Qdrant Local + BM25 + RRF &#183; BGE ONNX</text>
+
+      <!-- Switch Pill -->
+      <rect x="766" y="424" width="352" height="28" rx="14" fill="#EAF1F8" stroke="#93B4D4" stroke-width="1.2"/>
+      <text class="mono switch-txt" x="942" y="443" text-anchor="middle">&#8646; RETRIEVER_BACKEND = local | agentarts_kb</text>
+
+      <!-- Cloud Option -->
+      <rect x="766" y="462" width="352" height="58" rx="9" fill="#EEF8F1" stroke="#1F6E3D" stroke-width="1.5"/>
+      <text class="sans" x="942" y="487" text-anchor="middle" font-size="16.5" font-weight="700" fill="#14532D">AgentArts KB Workflow &#183; Cloud</text>
+      <text class="sans" x="942" y="508" text-anchor="middle" font-size="14.5" fill="#28593C">Hybrid search + built-in rerank (SSE API)</text>
     </g>
 
-    <!-- Memory -->
-    <g id="memory-box">
-      <rect x="744" y="476" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
-      <text class="sans boxtitle" x="940" y="510" text-anchor="middle">AgentArts Memory</text>
-      <text class="sans boxsub" x="940" y="536" text-anchor="middle">Long-term memory &#183; strict per-actor isolation</text>
+    <!-- Backend 2: OpenAI-Compatible LLM -->
+    <g id="backend-llm">
+      <rect x="750" y="552" width="384" height="112" rx="12" fill="#FFFFFF" stroke="#C5D2DF" stroke-width="1.5"/>
+      <text class="mono sec-blue" x="770" y="576">LLM BACKEND</text>
+      <text class="sans card-title" x="770" y="605">OpenAI-Compatible LLM</text>
+      <text class="sans card-sub" x="770" y="629">MiniMax Token Plan &#183; Huawei MaaS &#183; GLM</text>
+      <text class="sans card-muted" x="770" y="649">Evidence grading &amp; cited answer generation</text>
     </g>
 
-    <!-- LLM -->
-    <g id="llm-box">
-      <rect x="744" y="588" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
-      <text class="sans boxtitle" x="940" y="622" text-anchor="middle">OpenAI-Compatible LLM</text>
-      <text class="sans boxsub" x="940" y="648" text-anchor="middle">MiniMax / MaaS / GLM &#183; chat + evidence grading</text>
-    </g>
-
-    <!-- Observability & Evaluation -->
-    <g id="otel-box">
-      <rect x="744" y="700" width="392" height="88" rx="12" fill="#FFFFFF" stroke="#D6D3CA" stroke-width="1.5"/>
-      <text class="sans boxtitle" x="940" y="734" text-anchor="middle">AgentArts Observability + Evaluation</text>
-      <text class="sans boxsub" x="940" y="760" text-anchor="middle">OTel probe: one trace_id across all nodes</text>
-      <text class="sans boxsub" x="940" y="782" text-anchor="middle">5-dimension offline eval on a 12-Q benchmark</text>
+    <!-- Backend 3: AgentArts Memory -->
+    <g id="backend-memory">
+      <rect x="750" y="680" width="384" height="116" rx="12" fill="#FAF9FE" stroke="#B8AEDF" stroke-width="1.5"/>
+      <text class="mono sec-violet" x="770" y="704">MEMORY SERVICE</text>
+      <text class="sans card-title" x="770" y="733">AgentArts Memory</text>
+      <text class="sans card-sub" x="770" y="757">Cross-session long-term user memory</text>
+      <text class="sans" x="770" y="778" font-size="14" font-weight="600" fill="#5B4B9A">Strict per-actor_id isolation (Alex / Sam)</text>
     </g>
   </g>
 
-  <!-- ===================== Cross-column connectors ===================== -->
-  <g id="cross-links" stroke="#0F4C81" stroke-width="2" fill="none">
-    <!-- recall_memory -> Memory -->
-    <path d="M 430 307 L 704 307 L 704 496 L 742 496" marker-end="url(#arrow-blue)"/>
-    <!-- retrieve -> Retrieval -->
-    <path d="M 430 373 L 716 373 L 716 340 L 742 340" marker-end="url(#arrow-blue)"/>
-    <!-- grade_evidence + generate -> LLM -->
-    <path d="M 430 505 L 688 505 L 688 624 L 742 624" marker-end="url(#arrow-blue)"/>
-    <path d="M 640 581 L 688 581"/>
-    <!-- save_memory -> Memory -->
-    <path d="M 430 647 L 672 647 L 672 536 L 742 536" marker-end="url(#arrow-blue)"/>
-  </g>
-  <!-- Runtime -> OTel (dashed) -->
-  <path d="M 684 660 L 724 660 L 724 744 L 742 744" stroke="#9CA3AF" stroke-width="2"
-        stroke-dasharray="7 5" fill="none" marker-end="url(#arrow-gray)"/>
-  <text class="mono note" x="770" y="700" fill="#6B7280">OTLP export</text>
+  <!-- ===================== CROSS-COLUMN CONNECTORS (CLEAN GUTTER x=656..732) ===================== -->
+  <g id="cross-connectors" fill="none">
+    <!-- 1. Memory vertical rail (drawn FIRST so horizontal blue wires bridge cleanly over it) -->
+    <!-- recall_memory -> AgentArts Memory -->
+    <path d="M 634 350 L 700 350 Q 706 350 706 356 L 706 718 Q 706 724 712 724 L 746 724"
+          stroke="#5B4B9A" stroke-width="2" marker-end="url(#arrow-violet)"/>
+    <text class="mono rail-label" x="682" y="342" text-anchor="middle">read</text>
 
-  <!-- ===================== Footer ===================== -->
-  <text class="sans footer" x="600" y="824" text-anchor="middle">LangGraph orchestration is backend-agnostic &#8212; switch local &#8596; Huawei Cloud AgentArts with one .env line, no code changes.</text>
+    <!-- save_memory -> AgentArts Memory -->
+    <line x1="634" y1="766" x2="746" y2="766" stroke="#5B4B9A" stroke-width="2" marker-end="url(#arrow-violet)"/>
+    <text class="mono rail-label" x="692" y="758" text-anchor="middle">write</text>
+
+    <!-- 2. Bridge halos over vertical memory rail at x=706 -->
+    <line x1="699" y1="424" x2="713" y2="424" stroke="#FAFAF8" stroke-width="7"/>
+    <line x1="699" y1="498" x2="713" y2="498" stroke="#FAFAF8" stroke-width="7"/>
+    <line x1="699" y1="608" x2="713" y2="608" stroke="#FAFAF8" stroke-width="7"/>
+
+    <!-- 3. retrieve & rerank -> Retrieval & Rerank -->
+    <line x1="634" y1="424" x2="746" y2="424" stroke="#0F4C81" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <line x1="634" y1="498" x2="746" y2="498" stroke="#0F4C81" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+    <!-- 4. grade_evidence + generate_with_citations -> OpenAI-Compatible LLM -->
+    <path d="M 634 573 L 672 573 Q 678 573 678 579 L 678 602 Q 678 608 684 608 L 746 608"
+          stroke="#0F4C81" stroke-width="2" marker-end="url(#arrow-blue)"/>
+    <path d="M 634 674 L 672 674 Q 678 674 678 668 L 678 608"
+          stroke="#0F4C81" stroke-width="2"/>
+    <circle cx="678" cy="608" r="3.5" fill="#0F4C81"/>
+  </g>
+
+  <!-- ===================== 02 -> 04 CONNECTOR (OTLP) ===================== -->
+  <g id="link-runtime-otel">
+    <line x1="352" y1="814" x2="352" y2="848" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-slate)"/>
+    <text class="mono otel-label" x="366" y="838">OTLP trace &amp; eval context export</text>
+  </g>
+
+  <!-- ===================== 04: OBSERVABILITY & EVALUATION ===================== -->
+  <g id="layer-observability">
+    <rect x="48" y="852" width="1104" height="110" rx="14" fill="#F3F5F8" stroke="#D4DAE3" stroke-width="1.5"/>
+    <text class="mono sec-label" x="70" y="876">04 &#183; OBSERVABILITY &amp; OFFLINE EVALUATION</text>
+
+    <!-- Card 1: OTel Observability -->
+    <g id="obs-otel">
+      <rect x="70" y="886" width="522" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+      <circle cx="92" cy="906" r="4.5" fill="#64748B"/>
+      <text class="sans" x="106" y="911" font-size="17" font-weight="700" fill="#1A1D21">AgentArts OTel Observability</text>
+      <text class="sans card-sub" x="106" y="934">Official OTel probe &#183; single trace_id across all 7 LangGraph nodes</text>
+    </g>
+
+    <!-- Card 2: Offline Evaluation -->
+    <g id="obs-eval">
+      <rect x="608" y="886" width="522" height="62" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+      <circle cx="630" cy="906" r="4.5" fill="#0F4C81"/>
+      <text class="sans" x="644" y="911" font-size="17" font-weight="700" fill="#1A1D21">5-Dimension Offline Evaluation</text>
+      <text class="sans card-sub" x="644" y="934">12-Q benchmark &#183; 188 deterministic chunks &#183; Precision/Recall@4 A/B</text>
+    </g>
+  </g>
+
+  <!-- ===================== FOOTER ===================== -->
+  <text class="sans footer" x="600" y="988" text-anchor="middle">LangGraph orchestration is backend-agnostic &#8212; switch Local &#8596; Huawei Cloud AgentArts with one .env line, zero code changes.</text>
 </svg>

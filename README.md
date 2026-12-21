@@ -13,6 +13,20 @@
 
 **AgentArts RAG** is a reproducible reference implementation of a production-shaped RAG system, built on four classic AI papers (*Attention Is All You Need* 2017, *RAG* 2020, *LoRA* 2021, *ReAct* 2022) and orchestrated by an explicit **LangGraph 7-node state graph**. Every answer carries numbered citations back to the exact paper slice, an online evidence gate refuses questions the corpus cannot answer, long-term memory is isolated per user, and the whole retrieval stack switches between a **zero-cost local backend** and **Huawei Cloud AgentArts** with one line in `.env`.
 
+## Demo video (7 min 26 s)
+
+A Chinese-language walkthrough of the project: the four-paper corpus, the 7-node LangGraph state graph, 1-to-1 citation tracing, the online evidence gate, per-user memory isolation, and the one-line local ↔ cloud switch. Click the poster to play.
+
+<p align="center">
+  <a href="./assets/demo/agentarts-demo-explainer.mp4">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="Demo video poster — the three-column AgentArts RAG UI with the Alex / Sam memory-isolation comparison; click to play the 7-minute walkthrough">
+  </a>
+</p>
+
+<p align="center">
+  <a href="./assets/demo/agentarts-demo-explainer.mp4">▶ Watch the explainer demo (MP4, 20 MB, 1280×800)</a>
+</p>
+
 ## Real proof
 
 The three-column web UI ships in this repo (`frontend_poc/` — a pure-stdlib BFF plus one static page, no Node, no build step). Both screenshots below were captured from the offline demo mode, which runs with zero cloud cost and deterministic responses.

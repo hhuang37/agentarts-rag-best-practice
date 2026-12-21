@@ -13,6 +13,20 @@
 
 **AgentArts RAG** 是一套可复现的生产级 RAG 参考工程：语料为 4 篇经典 AI 论文（*Attention Is All You Need* 2017、*RAG* 2020、*LoRA* 2021、*ReAct* 2022），由显式的 **LangGraph 7 节点状态图**编排。每个回答都带编号引用、可回溯到论文切片原文；在线证据门控会拒答语料回答不了的问题；长期记忆按用户严格隔离；整个检索栈只需 `.env` 一行，即可在**本地零成本后端**与**华为云 AgentArts**之间切换。
 
+## 演示视频（7 分 26 秒）
+
+一段项目讲解：4 篇论文语料、LangGraph 7 节点状态图、1 对 1 引用溯源、在线证据门控、按用户隔离的记忆，以及本地 ↔ 云端一行切换。点击封面即可播放。
+
+<p align="center">
+  <a href="./assets/demo/agentarts-demo-explainer.mp4">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="演示视频封面：三栏 AgentArts RAG 界面与 Alex / Sam 记忆隔离对比，点击播放 7 分钟讲解">
+  </a>
+</p>
+
+<p align="center">
+  <a href="./assets/demo/agentarts-demo-explainer.mp4">▶ 观看讲解演示（MP4，20 MB，1280×800）</a>
+</p>
+
 ## 实景展示
 
 三栏 Web UI 就在本仓库（`frontend_poc/`——纯标准库 BFF + 一个静态页面，无需 Node、无需构建）。以下两张截图均取自离线演示模式：零云费、响应完全确定。
