@@ -15,16 +15,16 @@
 
 ## 演示视频（7 分 26 秒）
 
-一段项目讲解：4 篇论文语料、LangGraph 7 节点状态图、1 对 1 引用溯源、在线证据门控、按用户隔离的记忆，以及本地 ↔ 云端一行切换。点击封面即可播放。
+一段项目讲解：4 篇论文语料、LangGraph 7 节点状态图、1 对 1 引用溯源、在线证据门控、按用户隔离的记忆，以及本地 ↔ 云端一行切换。点击封面在项目 GitHub Pages 演示页内直接播放，无需跳转。
 
 <p align="center">
-  <a href="./assets/demo/agentarts-demo-explainer.mp4">
-    <img src="./assets/demo/demo-poster.png" width="100%" alt="演示视频封面：三栏 AgentArts RAG 界面与 Alex / Sam 记忆隔离对比，点击播放 7 分钟讲解">
+  <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="演示视频封面：三栏 AgentArts RAG 界面与 Alex / Sam 记忆隔离对比，点击原地播放 7 分钟讲解">
   </a>
 </p>
 
 <p align="center">
-  <a href="./assets/demo/agentarts-demo-explainer.mp4">▶ 观看讲解演示（MP4，20 MB，1280×800）</a>
+  <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">▶ 观看讲解演示（7 分 26 秒，原地播放）</a>
 </p>
 
 ## 实景展示

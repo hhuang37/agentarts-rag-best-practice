@@ -15,16 +15,16 @@
 
 ## Demo video (7 min 26 s)
 
-A Chinese-language walkthrough of the project: the four-paper corpus, the 7-node LangGraph state graph, 1-to-1 citation tracing, the online evidence gate, per-user memory isolation, and the one-line local ↔ cloud switch. Click the poster to play.
+A Chinese-language walkthrough of the project: the four-paper corpus, the 7-node LangGraph state graph, 1-to-1 citation tracing, the online evidence gate, per-user memory isolation, and the one-line local ↔ cloud switch. Click the poster to play it inline on the project's GitHub Pages demo page.
 
 <p align="center">
-  <a href="./assets/demo/agentarts-demo-explainer.mp4">
-    <img src="./assets/demo/demo-poster.png" width="100%" alt="Demo video poster — the three-column AgentArts RAG UI with the Alex / Sam memory-isolation comparison; click to play the 7-minute walkthrough">
+  <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="Demo video poster — the three-column AgentArts RAG UI with the Alex / Sam memory-isolation comparison; click to play the 7-minute walkthrough inline">
   </a>
 </p>
 
 <p align="center">
-  <a href="./assets/demo/agentarts-demo-explainer.mp4">▶ Watch the explainer demo (MP4, 20 MB, 1280×800)</a>
+  <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">▶ Watch the explainer demo (7 min 26 s, plays inline)</a>
 </p>
 
 ## Real proof

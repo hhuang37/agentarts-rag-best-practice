@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgentArts RAG · Demo 讲解视频</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+      background: #f6f8fa;
+      color: #1f2328;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; color: #e6edf3; }
+      .card { background: #161b22; border-color: #30363d; }
+      .sub, .meta { color: #8b949e; }
+      a { color: #58a6ff; }
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 64px; }
+    .back { display: inline-block; margin-bottom: 18px; font-size: 0.9rem; text-decoration: none; }
+    h1 { font-size: 1.55rem; margin: 0 0 6px; }
+    .sub { color: #59636e; margin: 0 0 22px; font-size: 0.94rem; }
+    .card {
+      background: #fff;
+      border: 1px solid #d1d9e0;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    video {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      background: #000;
+    }
+    .meta {
+      margin-top: 14px;
+      padding: 0 4px;
+      font-size: 0.88rem;
+      color: #59636e;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back" href="https://github.com/hhuang37/agentarts-rag-best-practice">← 返回项目 README</a>
+    <h1>AgentArts RAG · Demo 讲解</h1>
+    <p class="sub">7 分 26 秒 · 1280×800 · 中文讲解 · 点击播放，无需跳转</p>
+    <div class="card">
+      <video controls playsinline preload="metadata" poster="./assets/demo/demo-poster.png">
+        <source src="./assets/demo/agentarts-demo-explainer.mp4" type="video/mp4">
+        你的浏览器不支持 HTML5 视频，请<a href="./assets/demo/agentarts-demo-explainer.mp4">下载 MP4</a>观看。
+      </video>
+      <div class="meta">
+        <span>内容：4 篇论文语料 · LangGraph 7 节点状态图 · 1 对 1 引用溯源 · 证据门控 · 记忆隔离 · 本地/云端一行切换</span>
+        <span><a href="./assets/demo/agentarts-demo-explainer.mp4">下载 MP4（20 MB）</a></span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
