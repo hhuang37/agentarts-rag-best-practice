@@ -112,7 +112,23 @@ _OUT_OF_CORPUS_PATTERNS: tuple[tuple[str, str, str], ...] = (
     ),
 )
 
-_ALEX_PREF_MARKERS = ("一句话结论", "不超过3条要点", "≤3", "工程成本", "局限")
+_ALEX_PREF_MARKERS_ZH: tuple[str, ...] = (
+    "一句话结论",
+    "不超过3条要点",
+    "≤3",
+    "工程成本",
+    "局限",
+)
+_ALEX_PREF_MARKERS_EN: tuple[str, ...] = (
+    "one-line conclusion",
+    "at most 3",
+    "3 concise bullet",
+    "3 bullet",
+    "bullet point",
+    "engineering cost",
+    "limitation",
+)
+_ALEX_PREF_MARKERS: tuple[str, ...] = _ALEX_PREF_MARKERS_ZH + _ALEX_PREF_MARKERS_EN
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 _SENTENCE_END_RE = re.compile(r"(?:[.!?](?=\s|$)|[。！？])")
 _CLAUSE_END_RE = re.compile(r"(?:[,;:](?=\s)|[，、；：])")
@@ -727,11 +743,19 @@ def _build_citations(
 
 def _has_alex_preference(memories: Sequence[MemoryRecord]) -> bool:
     for mem in memories:
+        content = mem.content or ""
+        lowered = content.lower()
         if mem.strategy_type == "user_preference":
-            if any(marker in mem.content for marker in _ALEX_PREF_MARKERS):
+            if any(marker in content for marker in _ALEX_PREF_MARKERS_ZH) or any(
+                marker in lowered for marker in _ALEX_PREF_MARKERS_EN
+            ):
                 return True
-        elif "一句话结论" in mem.content and (
-            "不超过3条要点" in mem.content or "≤3" in mem.content
+        elif ("一句话结论" in content and ("不超过3条要点" in content or "≤3" in content)) or (
+            "one-line conclusion" in lowered
+            and any(
+                tok in lowered
+                for tok in ("at most 3", "3 concise bullet", "3 bullet", "bullet point")
+            )
         ):
             return True
     return False
@@ -1058,11 +1082,20 @@ class DeterministicMockLLMClient:
 
 
 _ALEX_ENGLISH_MEMORY_GUIDANCE = (
-    "- [user_preference] Formatting preference (originally recorded in Chinese): start with "
-    "**One-line conclusion:**, then at most 3 concise bullet points, cite each point with "
-    "the exact indexed tag (`[paper_short, p. X #N]` or `[paper_short, KB #N]`), and "
-    "explicitly state engineering cost and limitations (e.g. **Limitations:**). Apply this "
-    "format in English ONLY and never output any Chinese characters."
+    "- [user_preference] Formatting preference: start with "
+    "**One-line conclusion:**, followed by at most 3 concise bullet points in total; "
+    "cite each bullet with the exact indexed tag (`[paper_short, p. X #N]` or "
+    "`[paper_short, KB #N]`), and fold engineering costs and limitations directly into "
+    "those at most 3 bullet points (do not append a separate Limitations section or "
+    "extra sub-list). Apply this format in English ONLY and never output any Chinese "
+    "characters."
+)
+
+_ALEX_CHINESE_MEMORY_GUIDANCE = (
+    "- [格式执行要求] 严格遵循上述用户长期偏好规则（即使偏好原文以英文存储，也必须全部使用自然、"
+    "专业的中文输出最终答案）：先以「一句话结论：」开头，随后给出不超过 3 条精炼要点；"
+    "每条要点必须附带检索证据头部给定的带 `#N` 论文简称与页码/KB 引用角标，"
+    "并明确点出工程成本与局限。"
 )
 
 
@@ -1078,9 +1111,12 @@ def _format_memories_for_english(memories: Sequence[MemoryRecord]) -> str:
             "do not apply any persona template)."
         )
     lines: list[str] = []
+    emitted_alex_guidance = False
     for mem in memories:
         if _has_alex_preference([mem]):
-            lines.append(_ALEX_ENGLISH_MEMORY_GUIDANCE)
+            if not emitted_alex_guidance:
+                lines.append(_ALEX_ENGLISH_MEMORY_GUIDANCE)
+                emitted_alex_guidance = True
         elif _contains_cjk(mem.content):
             lines.append(
                 f"- [{mem.strategy_type}] Non-English memory record present: apply ONLY its "
@@ -1089,6 +1125,16 @@ def _format_memories_for_english(memories: Sequence[MemoryRecord]) -> str:
             )
         else:
             lines.append(f"- [{mem.strategy_type}] {mem.content}")
+    return "\n".join(lines)
+
+
+def _format_memories_for_chinese(memories: Sequence[MemoryRecord]) -> str:
+    """Render recalled memories for Chinese answer generation, enforcing Chinese output."""
+    if not memories:
+        return "无（保持标准专业中文回答，不要套用任何特定用户模板）"
+    lines = [f"- [{m.strategy_type}] {m.content}" for m in memories]
+    if _has_alex_preference(memories):
+        lines.append(_ALEX_CHINESE_MEMORY_GUIDANCE)
     return "\n".join(lines)
 
 
@@ -1406,10 +1452,11 @@ class OpenAICompatibleLLMClient:
                 "4. Crucial memory translation rule: If recalled long-term user memories are "
                 "present (even if stored in Chinese, e.g. Alex's preferences), apply ONLY "
                 "their structural/formatting preferences translated into English (e.g. "
-                "`**One-line conclusion:**`, up to 3 concise bullet points, citations, and "
-                "`**Limitations:**`), and NEVER copy or echo any Chinese words from the "
-                "memory records. If no memories are recalled, write a standard, neutral "
-                "professional English answer without applying any persona template."
+                "`**One-line conclusion:**`, at most 3 concise bullet points with citations "
+                "and engineering costs/limitations folded inside those bullets), and NEVER "
+                "copy or echo any Chinese words from the memory records. If no memories are "
+                "recalled, write a standard, neutral professional English answer without "
+                "applying any persona template."
             )
             memory_block = _format_memories_for_english(memories)
             user_prompt = (
@@ -1435,11 +1482,7 @@ class OpenAICompatibleLLMClient:
                 token_usage=usage,
             )
 
-        memory_block = (
-            "\n".join(f"- [{m.strategy_type}] {m.content}" for m in memories)
-            if memories
-            else "无（保持标准专业中文回答，不要套用任何特定用户模板）"
-        )
+        memory_block = _format_memories_for_chinese(memories)
 
         system_prompt = (
             "你是基于 4 篇经典 AI 论文（Attention Is All You Need、RAG、LoRA、ReAct）"
@@ -1457,8 +1500,10 @@ class OpenAICompatibleLLMClient:
             "3. 若提问问到的某个细分角度（如部分落地缺点、工程细节）在摘录中未直接展开，"
             "只需客观简明说明「当前论文摘录未直接展开该细节」，绝不编造数字或库外事实，"
             "同时仍基于已有摘录完成能回答的部分。\n"
-            "4. 若召回了用户长期偏好记忆，请严格遵循其输出格式与关注维度；"
-            "若无记忆则采用标准清晰论述。"
+            "4. 若召回了用户长期偏好记忆（即使偏好记录以英文存储），请严格遵循其输出格式"
+            "与关注维度（如一句话结论、不超过 3 条要点、标注论文简称与页码/角标、"
+            "点出工程成本与局限），但最终回答必须完全使用自然、专业的中文输出；"
+            "若无记忆则采用标准清晰中文论述。"
         )
         user_prompt = (
             f"已召回用户长期记忆：\n{memory_block}\n\n"

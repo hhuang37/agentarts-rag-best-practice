@@ -971,3 +971,83 @@ def test_prompts_and_mock_client_use_unique_indexed_citations() -> None:
     assert "[RAG, KB #1]" in mock_gen.answer
     assert "[LoRA, KB #2]" in mock_gen.answer
     assert all(c["used_in_answer"] is True and c["mention_count"] >= 1 for c in mock_gen.citations)
+
+
+def test_english_user_preference_works_for_both_english_and_chinese_answers() -> None:
+    """English JSON `user_preference` activates Alex formatting for both EN and ZH queries."""
+    english_pref_json = (
+        '{"context": "Standing preference for technical answers.", '
+        '"preference": "Prefers all technical answers to start with a one-line conclusion, '
+        "followed by at most 3 concise bullet points; each bullet point must cite the paper "
+        'short name and page number (e.g., [RAG, p.2]) and explicitly highlight engineering '
+        'costs and limitations.", "categories": ["communication", "response formatting"]}'
+    )
+    en_pref_memory = MemoryRecord(
+        actor_id="researcher_alex",
+        session_id="alex_pref_en_v1",
+        strategy_type="user_preference",
+        content=english_pref_json,
+    )
+
+    fake_chat = _FakeChatModel(
+        [
+            AIMessage(content="**One-line conclusion:** LoRA merges BA [LoRA, p. 5 #1]."),
+            AIMessage(content="一句话结论：LoRA 合并低秩矩阵零延迟 [LoRA, p. 5 #1]。"),
+        ]
+    )
+    client = OpenAICompatibleLLMClient(
+        base_url="https://api.minimaxi.com/v1",
+        api_key="dummy-minimax-key",
+        model="MiniMax-M3.1-Flash",
+        client=fake_chat,
+    )
+
+    # 1. English question + English user_preference
+    gen_en = client.generate_answer(
+        "How does LoRA keep inference latency unchanged?",
+        _sample_context(),
+        [en_pref_memory],
+        response_lang="en",
+    )
+    assert gen_en.used_memory_preference is True
+    en_user_prompt = fake_chat.calls[0][0][1].content
+    assert _CJK_RE.search(en_user_prompt) is None
+    assert "Formatting preference" in en_user_prompt
+    assert "**One-line conclusion:**" in en_user_prompt
+    assert "**Limitations:**" not in en_user_prompt
+    assert "do not append a separate Limitations section" in en_user_prompt
+
+    # 2. Chinese question + English user_preference
+    gen_zh = client.generate_answer(
+        "为什么 LoRA 推理阶段几乎没有额外延迟？",
+        _sample_context(),
+        [en_pref_memory],
+        response_lang="zh",
+    )
+    assert gen_zh.used_memory_preference is True
+    zh_sys_prompt = fake_chat.calls[1][0][0].content
+    zh_user_prompt = fake_chat.calls[1][0][1].content
+    assert "即使偏好记录以英文存储" in zh_sys_prompt
+    assert "最终回答必须完全使用自然、专业的中文输出" in zh_sys_prompt
+    assert "one-line conclusion" in zh_user_prompt
+    assert "[格式执行要求]" in zh_user_prompt
+    assert "一句话结论：" in zh_user_prompt
+
+    # 3. DeterministicMockLLMClient also recognizes English user_preference in both languages
+    mock_client = DeterministicMockLLMClient()
+    mock_en = mock_client.generate_answer(
+        "Why does LoRA add zero inference latency?",
+        _sample_context(),
+        [en_pref_memory],
+        response_lang="en",
+    )
+    mock_zh = mock_client.generate_answer(
+        "为什么 LoRA 推理零延迟？",
+        _sample_context(),
+        [en_pref_memory],
+        response_lang="zh",
+    )
+    assert mock_en.used_memory_preference is True
+    assert "One-line conclusion" in mock_en.answer
+    assert mock_zh.used_memory_preference is True
+    assert "一句话结论" in mock_zh.answer

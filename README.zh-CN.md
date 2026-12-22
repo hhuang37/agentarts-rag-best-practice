@@ -104,6 +104,7 @@ RETRIEVER_BACKEND=agentarts_kb   # 原值: local
 - [项目总览](docs/project-overview.md)——故事选型、阶段与评测计划
 - [Runtime 部署](docs/runtime-deployment.md)——构建 ARM64 镜像并托管到 AgentArts Runtime
 - [grade_evidence 设计](docs/grade-evidence-design.md)——为什么门控用 LLM 裁判而不是分数阈值
+- [长期记忆避坑实录（v0.1.7 Bugfix）](docs/bugfix-memory-pitfalls.md)——策略错配、安全拒答污染、跨语种偏好检索与双语埋点 4 个生产 Bug 单复盘
 - [前端与 BFF](frontend_poc/README.md)——三栏 UI、API 契约与 FunctionGraph 打包
 - [ECS 部署](frontend_poc/deploy_ecs/README.md)——演示 UI 的一键托管
 

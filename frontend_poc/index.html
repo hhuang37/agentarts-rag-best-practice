@@ -31,21 +31,55 @@
     line-height: 1.5;
   }
   .app-shell {
+    --sidebar-width: 260px;
+    --inspector-width: 400px;
     display: grid;
-    grid-template-columns: 256px minmax(0, 1fr) 356px;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--inspector-width);
     height: 100vh;
     background: var(--background);
     overflow: hidden;
   }
   /* Left Sidebar */
   .sidebar {
+    position: relative;
     background: var(--muted);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
+    min-width: 0;
     min-height: 0;
     height: 100%;
     overflow: hidden;
+  }
+  .sidebar-resizer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+    z-index: 12;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sidebar-resizer::after {
+    content: "";
+    width: 2px;
+    height: 36px;
+    border-radius: 999px;
+    background: transparent;
+    transition: background 0.15s, height 0.15s;
+  }
+  .sidebar-resizer:hover::after,
+  .sidebar-resizer:focus-visible::after,
+  .app-shell.is-resizing-sidebar .sidebar-resizer::after {
+    background: rgba(37, 99, 235, 0.55);
+    height: 64px;
+  }
+  .sidebar-resizer:focus-visible {
+    outline: none;
   }
   .sidebar-scroll {
     flex: 1 1 auto;
@@ -148,10 +182,17 @@
     border-radius: 6px;
     font-size: 11.5px;
     cursor: pointer;
+    min-width: 0;
+  }
+  .doc-item > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .doc-item:hover { background: var(--accent); }
   .doc-item.active { background: color-mix(in srgb, var(--primary) 8%, var(--background)); }
-  .doc-meta { font-size: 10px; color: var(--muted-foreground); white-space: nowrap; }
+  .doc-meta { font-size: 10px; color: var(--muted-foreground); white-space: nowrap; flex-shrink: 0; }
   .mode-toggle {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -169,7 +210,13 @@
     border-radius: 6px;
     cursor: pointer;
     font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  .mode-toggle button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .settings-status .mode-toggle button { min-height: 32px; }
   .mode-toggle button.active {
     background: var(--background);
     color: var(--foreground);
@@ -195,7 +242,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+  .actor-btn-head strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .actor-btn[data-actor="researcher_alex"] {
     border-left-color: #8b5cf6;
@@ -430,6 +483,7 @@
   }
   .view-mode-toggle {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
     background: #e9ecf1;
@@ -510,6 +564,74 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   }
   .lang-toggle .lang-btn:hover:not(.active) { color: var(--foreground); }
+  .inspector-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.35;
+    flex-shrink: 0;
+    transition: border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .inspector-toggle-btn:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  .inspector-toggle-btn.active {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--background));
+    color: var(--primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+  .inspector-toggle-icon {
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+  .inspector-toggle-sep {
+    opacity: 0.45;
+  }
+  .inspector-toggle-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    line-height: 1.45;
+  }
+  .inspector-toggle-badge.is-count {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-color: rgba(37, 99, 235, 0.28);
+  }
+  .inspector-toggle-btn.active .inspector-toggle-badge.is-count {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+  }
+  .chip.trace-trigger-btn {
+    cursor: pointer;
+    font-weight: 600;
+    color: #475569;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .chip.trace-trigger-btn:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, #cbd5e1);
+    color: var(--primary);
+    background: #eff6ff;
+  }
   .llm-toggle {
     display: inline-flex;
     align-items: center;
@@ -1275,6 +1397,11 @@
     gap: 4px;
     font-size: 11.5px;
     line-height: 1.5;
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .memory-status-banner:hover {
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
   }
   .memory-status-banner.memory-applied {
     background: linear-gradient(90deg, #f5f3ff 0%, #eef2ff 100%);
@@ -1481,6 +1608,42 @@
     gap: 7px;
     background: var(--background);
   }
+  .demo-title { font-size: 15px; }
+  #demo-settings { position: relative; }
+  #demo-settings summary {
+    width: fit-content;
+    padding: 6px 4px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #demo-settings summary:hover { color: var(--foreground); }
+  .settings-panel {
+    display: grid;
+    gap: 10px;
+    width: min(100%, 330px);
+    padding: 12px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .settings-panel .llm-toggle { flex-wrap: wrap; }
+  .settings-panel .llm-btn { flex: 1; min-height: 30px; }
+  .settings-status { border-top: 1px solid var(--border); padding-top: 10px; }
+  #connection-details { margin-top: 4px; }
+  #connection-details .status-chips { align-items: start; flex-direction: column; }
+  #connection-details .chip { white-space: normal; overflow-wrap: anywhere; }
+  @media (width > 860px) {
+    .settings-panel {
+      position: absolute;
+      bottom: 100%;
+      max-height: calc(100dvh - 70px);
+      overflow: auto;
+      z-index: 3;
+      box-shadow: 0 4px 18px #0002;
+    }
+  }
   .composer-speaker-row {
     display: flex;
     align-items: center;
@@ -1605,7 +1768,8 @@
 
   /* Right Inspector */
   .inspector {
-    background: #fafafa;
+    position: relative;
+    background: #f8fafc;
     border-left: 1px solid var(--border);
     display: flex;
     flex-direction: column;
@@ -1614,12 +1778,66 @@
     min-height: 0;
     height: 100%;
   }
-  .inspector-tabs {
+  .inspector[hidden] {
+    display: none;
+  }
+  @keyframes inspector-slide-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .inspector:not([hidden]) {
+    animation: inspector-slide-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .inspector-resizer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    cursor: col-resize;
+    z-index: 12;
+    touch-action: none;
     display: flex;
-    align-items: stretch;
+    align-items: center;
+    justify-content: center;
+  }
+  .inspector-resizer::after {
+    content: "";
+    width: 2px;
+    height: 36px;
+    border-radius: 999px;
+    background: transparent;
+    transition: background 0.15s, height 0.15s;
+  }
+  .inspector-resizer:hover::after,
+  .inspector-resizer:focus-visible::after,
+  .app-shell.is-resizing-inspector .inspector-resizer::after {
+    background: rgba(37, 99, 235, 0.55);
+    height: 64px;
+  }
+  .inspector-resizer:focus-visible {
+    outline: none;
+  }
+  .inspector-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px 8px 12px;
     border-bottom: 1px solid var(--border);
     background: var(--background);
     flex-shrink: 0;
+    min-width: 0;
+  }
+  .inspector-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #f1f5f9;
+    border: none;
   }
   .inspector-tabs button {
     flex: 1 1 auto;
@@ -1630,45 +1848,87 @@
     gap: 4px;
     border: none;
     background: transparent;
-    padding: 9px 6px;
-    font-size: 11.5px;
+    padding: 5px 6px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--muted-foreground);
+    color: #64748b;
     cursor: pointer;
-    border-bottom: 2px solid transparent;
     white-space: nowrap;
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s, background 0.15s, box-shadow 0.15s;
   }
   .inspector-tabs button:hover:not(.active) {
-    color: var(--foreground);
-    background: #f8fafc;
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.55);
   }
   .inspector-tabs button.active {
-    color: var(--primary);
-    border-bottom-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 4%, var(--background));
+    color: #0f172a;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
   }
   .tab-score-badge {
     display: inline-flex;
     align-items: center;
-    padding: 1px 5px;
+    padding: 0 5px;
     border-radius: 999px;
     font-family: var(--font-mono);
     font-size: 9.5px;
     font-weight: 700;
-    line-height: 1.3;
-    background: rgba(16, 185, 129, 0.14);
+    line-height: 1.45;
+    background: #ecfdf5;
     color: #047857;
-    border: 1px solid rgba(16, 185, 129, 0.34);
+    border: 1px solid rgba(16, 185, 129, 0.28);
     flex-shrink: 0;
   }
   .inspector-tabs button.active .tab-score-badge {
-    background: #059669;
-    color: #ffffff;
-    border-color: #059669;
+    background: #d1fae5;
+    color: #065f46;
+    border-color: rgba(16, 185, 129, 0.42);
+  }
+  .inspector-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .inspector-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .inspector-icon-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #e2e8f0;
+  }
+  .inspector-icon-btn.active {
+    background: #eff6ff;
+    color: var(--primary);
+    border-color: #bfdbfe;
+  }
+  .inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.34);
+    backdrop-filter: blur(2px);
+    z-index: 940;
+  }
+  .inspector-backdrop[hidden] {
+    display: none;
   }
 
-  /* Evaluation Overview Tab (4 Executive Cards) */
+  /* Evaluation Overview Tab (Executive Progressive Cards) */
   .eval-panel {
     display: flex;
     flex-direction: column;
@@ -1678,19 +1938,19 @@
     background: var(--background);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 11px;
+    padding: 11px 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   .eval-hero-card {
-    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 55%, #ecfdf5 100%);
-    border-color: #cbd5e1;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #ecfdf5 100%);
+    border-color: #dbe3ee;
   }
   .eval-provenance {
     font-size: 10px;
     font-weight: 600;
-    color: #475569;
+    color: #64748b;
     letter-spacing: 0.1px;
     line-height: 1.4;
   }
@@ -1708,11 +1968,11 @@
   }
   .eval-hero-score {
     font-family: var(--font-mono);
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 800;
     color: #0f172a;
-    line-height: 1.1;
-    letter-spacing: -0.5px;
+    line-height: 1.05;
+    letter-spacing: -0.6px;
   }
   .eval-hero-denom {
     font-family: var(--font-mono);
@@ -1727,34 +1987,52 @@
     margin-left: 4px;
   }
   .eval-hero-meta {
-    font-size: 11px;
-    color: #475569;
-    line-height: 1.5;
+    font-size: 10.5px;
+    color: #64748b;
+    line-height: 1.45;
   }
-  .eval-console-btn {
+  .eval-details-card {
+    padding: 0;
+    gap: 0;
+  }
+  .eval-details-summary {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 6px;
-    width: 100%;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    text-decoration: none;
-    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
-    transition: opacity 0.15s, transform 0.1s;
+    padding: 9px 12px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    border-radius: 10px;
+    transition: background 0.15s;
   }
-  .eval-console-btn:hover {
-    opacity: 0.94;
+  .eval-details-summary::-webkit-details-marker {
+    display: none;
   }
-  .eval-console-path {
+  .eval-details-summary:hover {
+    background: #f8fafc;
+  }
+  .eval-details-summary-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .eval-details-caret {
     font-size: 10px;
     color: #64748b;
-    text-align: center;
-    line-height: 1.4;
+    transition: transform 0.16s ease;
+    display: inline-block;
+  }
+  .eval-details-card[open] > .eval-details-summary .eval-details-caret {
+    transform: rotate(90deg);
+  }
+  .eval-details-body {
+    padding: 0 12px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
   .eval-card-head {
     display: flex;
@@ -1779,6 +2057,8 @@
   .eval-radar-svg {
     display: block;
     width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
     height: auto;
   }
   .eval-bar-list {
@@ -1966,8 +2246,71 @@
   .inspector-empty {
     color: var(--muted-foreground);
     font-size: 12px;
-    line-height: 1.7;
-    padding: 12px 4px;
+    line-height: 1.65;
+    padding: 10px 4px;
+  }
+  .inspector-empty-guide {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .inspector-empty-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .inspector-empty-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inspector-empty-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .inspector-empty-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: #f1f5f9;
+    color: #334155;
+  }
+  .inspector-empty-ico.blue { background: #eff6ff; color: #2563eb; }
+  .inspector-empty-ico.purple { background: #f5f3ff; color: #7c3aed; }
+  .inspector-empty-ico.emerald { background: #ecfdf5; color: #059669; }
+  .inspector-empty-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .inspector-empty-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+  .inspector-empty-desc {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.45;
+  }
+  @keyframes ev-card-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+    70% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  }
+  .ev-card.ev-pulse {
+    animation: ev-card-pulse 0.85s ease-out;
   }
   .inspector-summary {
     font-size: 11px;
@@ -2155,78 +2498,113 @@
   .ev-score-fill.ev-rel-low { background: #f59e0b; }
   .ev-score-fill.ev-rel-raw { background: #d97706; opacity: 0.65; }
   .ev-score-fill.ev-rel-na { background: #94a3b8; }
-  .kb-console-card {
-    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-    border: 1px solid #dbeafe;
-    border-radius: 9px;
-    padding: 7px 9px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-  .kb-console-btn {
+  /* Single-line De-noised Cloud Console Strips */
+  .console-strip {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 5px;
-    width: 100%;
-    padding: 6px 10px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    color: #ffffff;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-decoration: none;
-    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.2);
-    transition: opacity 0.15s;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    flex-shrink: 0;
+    min-width: 0;
   }
-  .kb-console-btn:hover {
-    opacity: 0.93;
-  }
-  .kb-console-path {
-    font-size: 10px;
-    color: #64748b;
-    text-align: center;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
+  .kb-console-card {
+    background: #f8fafc;
+    border-color: #dbeafe;
   }
   .memory-console-card {
-    background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
-    border: 1px solid #ddd6fe;
-    border-radius: 9px;
-    padding: 7px 9px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex-shrink: 0;
+    background: #faf5ff;
+    border-color: #e9d5ff;
   }
-  .memory-console-btn {
-    display: flex;
+  .eval-console-card {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+  .console-strip-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .console-strip-icon {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    width: 100%;
-    padding: 6px 10px;
-    border-radius: 7px;
-    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
-    color: #ffffff;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .kb-console-card .console-strip-icon {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  .memory-console-card .console-strip-icon {
+    background: #f3e8ff;
+    color: #7c3aed;
+  }
+  .eval-console-card .console-strip-icon {
+    background: #dcfce7;
+    color: #059669;
+  }
+  .console-strip-title {
     font-size: 11.5px;
     font-weight: 600;
+    color: #1e293b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .console-strip-pill,
+  .kb-console-btn,
+  .memory-console-btn,
+  .eval-console-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3.5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
     text-decoration: none;
-    box-shadow: 0 1px 4px rgba(124, 58, 237, 0.22);
-    transition: opacity 0.15s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .trace-footer-actions .console-strip-pill,
+  .kb-console-btn {
+    background: #ffffff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+  .trace-footer-actions .console-strip-pill:where(:hover:not(:disabled)),
+  .kb-console-btn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+  .memory-console-btn {
+    background: #ffffff;
+    color: #6d28d9;
+    border: 1px solid #ddd6fe;
   }
   .memory-console-btn:hover {
-    opacity: 0.93;
+    background: #f5f3ff;
+    border-color: #c4b5fd;
   }
-  .memory-console-path {
-    font-size: 10px;
-    color: #6b21a8;
-    opacity: 0.78;
-    text-align: center;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
+  .eval-console-btn {
+    background: #ffffff;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .eval-console-btn:hover {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
   }
   .ev-source-line {
     display: flex;
@@ -2269,16 +2647,27 @@
     overflow-wrap: anywhere;
     word-break: break-word;
   }
+  .ev-reason-line {
+    font-size: 11px;
+    color: #475569;
+    line-height: 1.45;
+  }
   .ev-quote-box {
     background: #f8fafc;
-    border-left: 3px solid #cbd5e1;
+    border-left: 2.5px solid #cbd5e1;
     border-radius: 0 7px 7px 0;
-    padding: 7px 9px;
+    padding: 6px 9px;
     font-size: 11.5px;
     color: #334155;
-    line-height: 1.6;
+    line-height: 1.58;
     overflow-wrap: anywhere;
     word-break: break-word;
+  }
+  .ev-quote-box.ev-quote-clamp {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .ev-card.highlight .ev-quote-box {
     background: #eff6ff;
@@ -2295,6 +2684,58 @@
     padding: 0 2px;
     border-radius: 3px;
     font-weight: 600;
+  }
+  .ev-full-details {
+    width: 100%;
+    margin-top: 2px;
+    border-top: 1px dashed #e2e8f0;
+    padding-top: 5px;
+  }
+  .ev-full-details > summary {
+    cursor: pointer;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    user-select: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ev-full-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ev-full-details > summary:hover {
+    color: var(--primary);
+    background: #eff6ff;
+  }
+  .ev-full-details-caret {
+    font-size: 9.5px;
+    transition: transform 0.15s ease;
+    display: inline-block;
+  }
+  .ev-full-details[open] > summary .ev-full-details-caret {
+    transform: rotate(90deg);
+  }
+  .ev-full-details-body {
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .ev-full-passage {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: #334155;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
   .ev-footer {
     display: flex;
@@ -2393,10 +2834,111 @@
   .ev-score { font-family: var(--font-mono); font-size: 10.5px; color: #15803d; }
   .ev-meta { font-size: 10px; color: var(--muted-foreground); }
   .ev-text { font-size: 11.5px; color: #4b5563; line-height: 1.55; word-break: break-word; }
+  .trace-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .trace-kpi-card {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .trace-kpi-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trace-kpi-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .trace-kpi-value.purple { color: #6d28d9; }
+  .trace-kpi-value.green { color: #047857; }
+  .trace-kpi-value.orange { color: #c2410c; }
+  .trace-footer-bar {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    flex-wrap: wrap;
+  }
+  .trace-footer-bar .console-strip-icon {
+    background: #dbeafe;
+    color: #2563eb;
+  }
+  .trace-footer-id-wrap {
+    flex-basis: 130px;
+  }
+  .trace-footer-label {
+    flex-shrink: 0;
+  }
+  .trace-footer-bar .trace-id {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    color: #475569;
+  }
+  .trace-footer-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .copy-trace-btn {
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .trace-meta-details {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0;
+  }
+  .trace-meta-details > summary {
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  .trace-meta-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .trace-meta-details > summary:hover {
+    color: #0f172a;
+    background: #f8fafc;
+    border-radius: 9px;
+  }
+  .trace-meta-body {
+    padding: 0 10px 8px;
+    border-top: 1px dashed #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
   .trace-box {
     background: var(--background);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 9px 10px;
     display: flex;
     flex-direction: column;
@@ -2434,23 +2976,16 @@
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 8%, var(--background));
   }
+  .copy-trace-btn:disabled,
   .trace-action-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
+  .trace-footer-actions .copy-trace-btn.copied,
   .trace-action-btn.copied {
     border-color: rgba(22, 163, 74, 0.45);
     background: rgba(22, 163, 74, 0.12);
     color: #15803d;
-  }
-  .trace-console-link {
-    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-    background: color-mix(in srgb, var(--primary) 8%, var(--background));
-    color: var(--primary);
-  }
-  .trace-console-link:hover {
-    background: var(--primary);
-    color: var(--primary-foreground);
   }
   .trace-kv {
     display: flex;
@@ -2783,25 +3318,199 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  @media (max-width: 1080px) {
-    .app-shell { grid-template-columns: 215px minmax(0, 1fr) 295px; }
-  }
   @media (max-width: 960px) {
     .compare-grid { grid-template-columns: 1fr; }
   }
+  .sidebar[hidden] { display: none; }
+  #sidebar-toggle {
+    align-self: start;
+    justify-self: start;
+    margin: 8px;
+    padding: 6px 9px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    z-index: 2;
+  }
+  #sidebar-toggle:hover { background: #f3f5f8; }
+  @media (width > 960px) {
+    .app-shell {
+      grid-template-columns: var(--sidebar-width, 260px) minmax(0, 1fr) var(--inspector-width, 400px);
+      transition: grid-template-columns 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .app-shell.is-resizing {
+      transition: none;
+      user-select: none;
+      cursor: col-resize;
+    }
+    .sidebar { grid-column: 1; grid-row: 1; }
+    #sidebar-toggle, .chat-pane { grid-column: 2; grid-row: 1; }
+    .inspector { grid-column: 3; grid-row: 1; }
+
+    .app-shell:has(.sidebar[hidden]) {
+      grid-template-columns: minmax(0, 1fr) var(--inspector-width, 400px);
+    }
+    .app-shell:has(.sidebar[hidden]) #sidebar-toggle,
+    .app-shell:has(.sidebar[hidden]) .chat-pane {
+      grid-column: 1;
+    }
+    .app-shell:has(.sidebar[hidden]) .inspector {
+      grid-column: 2;
+    }
+    .app-shell:has(.inspector[hidden]) {
+      grid-template-columns: var(--sidebar-width, 260px) minmax(0, 1fr);
+    }
+    .app-shell:has(.sidebar[hidden]):has(.inspector[hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell:has(.sidebar[hidden]):has(.inspector[hidden]) .messages:not(.compare-mode) {
+      padding-inline: max(24px, calc((100% - 860px) / 2));
+    }
+    .app-shell:has(.sidebar[hidden]):has(.inspector[hidden]) .composer-wrap {
+      padding-inline: max(20px, calc((100% - 860px) / 2));
+    }
+    .chat-topbar { padding-left: 124px; min-height: 48px; }
+    .inspector-backdrop { display: none !important; }
+  }
+  @media (max-width: 960px) {
+    .app-shell {
+      grid-template-columns: 220px minmax(0, 1fr);
+      overflow-x: clip;
+    }
+    .sidebar { grid-column: 1; grid-row: 1; }
+    #sidebar-toggle, .chat-pane { grid-column: 2; grid-row: 1; }
+    .app-shell:has(.sidebar[hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell:has(.sidebar[hidden]) #sidebar-toggle,
+    .app-shell:has(.sidebar[hidden]) .chat-pane {
+      grid-column: 1;
+    }
+    .chat-topbar { padding-left: 124px; min-height: 48px; }
+    .inspector {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      z-index: 950;
+      border-left: 1px solid var(--border);
+      box-shadow: -12px 0 36px rgba(15, 23, 42, 0.18);
+    }
+    .sidebar-resizer,
+    .inspector-resizer,
+    #btn-inspector-wide {
+      display: none;
+    }
+  }
   @media (max-width: 860px) {
-    .app-shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; height: auto; min-height: 100vh; overflow: visible; }
-    .sidebar { border-right: none; border-bottom: 1px solid var(--border); height: auto; overflow: visible; }
-    .sidebar-scroll { overflow: visible; }
-    .inspector { border-left: none; border-top: 1px solid var(--border); height: auto; max-height: 460px; }
-    .chat-pane { height: auto; min-height: 460px; overflow: visible; }
+    .app-shell {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
+      height: auto;
+      min-height: 100vh;
+      overflow-y: visible;
+      overflow-x: clip;
+    }
+    .sidebar {
+      grid-column: 1;
+      grid-row: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      height: auto;
+      overflow: visible;
+    }
+    .sidebar-scroll { max-height: 65dvh; overflow-y: auto; }
+    #sidebar-toggle {
+      grid-column: 1;
+      grid-row: auto;
+      position: sticky;
+      top: 8px;
+    }
+    .chat-pane {
+      grid-column: 1;
+      grid-row: auto;
+      height: auto;
+      min-height: 460px;
+      overflow: visible;
+    }
+    .chat-topbar { padding-left: 12px; padding-right: 12px; }
+    .inspector {
+      width: min(400px, 100vw);
+      max-width: 100vw;
+      border-top: none;
+    }
+  }
+  @media (min-width: 1100px) {
+    .app-shell.compare-flat-composer #composer-wrap.composer-wrap {
+      padding: 8px 16px 10px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      column-gap: 12px;
+      row-gap: 6px;
+      align-items: center;
+    }
+    .app-shell.compare-flat-composer .composer-speaker-row {
+      display: contents;
+    }
+    .app-shell.compare-flat-composer #composer-speaker-pill {
+      grid-column: 1;
+      grid-row: 1;
+      justify-self: start;
+    }
+    .app-shell.compare-flat-composer #quick-prompts {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: flex-end;
+      align-items: center;
+      min-width: 0;
+    }
+    .app-shell.compare-flat-composer #composer-box {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      width: 100%;
+    }
+    .app-shell.compare-flat-composer #demo-settings {
+      grid-column: 1;
+      grid-row: 3;
+      justify-self: start;
+    }
+    .app-shell.compare-flat-composer #demo-settings summary {
+      padding: 2px 4px;
+    }
+    .app-shell.compare-flat-composer #demo-settings .settings-panel {
+      left: 0;
+      bottom: calc(100% + 6px);
+      width: min(330px, calc(100vw - 32px));
+      z-index: 20;
+    }
+    .app-shell.compare-flat-composer #composer-session-tag {
+      grid-column: 2;
+      grid-row: 3;
+      justify-self: end;
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 440px) {
+    .inspector-header { padding: 7px 8px; gap: 4px; }
+    .inspector-tabs button { padding: 5px 4px; font-size: 10.5px; gap: 3px; }
+    .inspector-toggle-btn { padding: 4px 8px; font-size: 11px; gap: 4px; }
+    .trace-kpi-grid { gap: 4px; }
+    .trace-kpi-card { padding: 6px 7px; }
   }
 </style>
 </head>
 <body>
-<div class="app-shell">
+<div class="app-shell" id="app-shell" data-view-mode="single" data-composer-layout="standard">
   <!-- Left Sidebar -->
-  <aside class="sidebar">
+  <button id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Sidebar</button>
+  <aside class="sidebar" id="sidebar" hidden>
     <div class="sidebar-scroll">
       <div class="brand-row">
         <span>AgentArts RAG</span>
@@ -2813,9 +3522,9 @@
       <div class="kb-card" id="doc-list"></div>
 
       <div class="section-label" data-i18n="mode_label">Runtime Mode (Live Backend / Offline Demo)</div>
-      <div class="mode-toggle" id="mode-toggle">
-        <button id="btn-mode-live" type="button" data-mode="live" data-i18n="mode_live">☁ Live Backend</button>
-        <button id="btn-mode-mock" type="button" data-mode="mock" data-i18n="mode_mock">🧪 Offline Demo</button>
+      <div class="mode-toggle" id="mode-toggle" role="group">
+        <button id="btn-mode-live" type="button" aria-pressed="false" data-mode="live" data-i18n="mode_live">☁ Live Backend</button>
+        <button id="btn-mode-mock" type="button" aria-pressed="false" data-mode="mock" data-i18n="mode_mock">🧪 Offline Demo</button>
       </div>
 
       <div class="section-label-row">
@@ -2844,33 +3553,27 @@
     </div>
 
     <div class="sidebar-note" data-i18n-html="sidebar_note">This frontend only calls its own <code>/healthz</code> and <code>/api/chat</code> and never reaches the Runtime directly; the Runtime URL and API key are configured on the BFF server side.</div>
+    <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar (double-click to reset)" title="Drag to resize sidebar (double-click to reset)" tabindex="0"></div>
   </aside>
 
   <!-- Center Chat Area -->
   <main class="chat-pane">
     <div class="chat-topbar">
-      <div class="status-chips">
-        <span id="chip-backend" class="chip blue">☁ Live Backend</span>
-        <span id="chip-health" class="chip" data-i18n="health_checking">Checking health…</span>
-        <span id="chip-runtime" class="chip">Runtime: —</span>
-        <span id="chip-key" class="chip">API Key: —</span>
-      </div>
+      <strong class="demo-title">AgentArts RAG</strong>
       <div class="topbar-right">
-        <div id="model-toggle" class="llm-toggle" role="group" aria-label="LLM model selector">
-          <span class="llm-toggle-label" data-i18n="llm_model_label">Model</span>
-          <button id="btn-model-flash" class="llm-btn active" type="button" data-llm-model="MiniMax-M3.1-Flash" data-i18n-title="model_flash_title" title="MiniMax-M3.1-Flash: fast low-latency default">M3.1-Flash</button>
-          <button id="btn-model-m4" class="llm-btn" type="button" data-llm-model="MiniMax-M4" data-i18n-title="model_m4_title" title="MiniMax-M4: flagship deeper reasoning">M4</button>
-        </div>
-        <div id="effort-toggle" class="llm-toggle" role="group" aria-label="Thinking effort selector">
-          <span class="llm-toggle-label" data-i18n="thinking_effort_label">Thinking</span>
-          <button id="btn-effort-low" class="llm-btn" type="button" data-reasoning-effort="low" data-i18n="effort_low">Low</button>
-          <button id="btn-effort-medium" class="llm-btn active" type="button" data-reasoning-effort="medium" data-i18n="effort_medium">Medium</button>
-          <button id="btn-effort-high" class="llm-btn" type="button" data-reasoning-effort="high" data-i18n="effort_high">High</button>
-        </div>
         <div id="lang-toggle" class="lang-toggle" role="group" aria-label="Language">
           <button id="btn-lang-en" class="lang-btn active" type="button" data-lang="en" title="English">EN</button>
           <button id="btn-lang-zh" class="lang-btn" type="button" data-lang="zh" title="中文">中文</button>
         </div>
+        <button id="btn-inspector-toggle" class="inspector-toggle-btn" type="button" aria-controls="inspector" aria-expanded="false" title="Toggle Inspector Panel">
+          <svg class="inspector-toggle-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2.25" width="13" height="11.5" rx="2.25" stroke="currentColor" stroke-width="1.4"/>
+            <line x1="10.25" y1="2.5" x2="10.25" y2="13.5" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <span id="inspector-toggle-label" class="inspector-toggle-label" data-i18n="inspector_toggle_label">Inspector</span>
+          <span class="inspector-toggle-sep" aria-hidden="true">·</span>
+          <span id="inspector-toggle-badge" class="inspector-toggle-badge">0.83</span>
+        </button>
       </div>
     </div>
 
@@ -2899,7 +3602,7 @@
 
     <div id="messages" class="messages"></div>
 
-    <div class="composer-wrap">
+    <div id="composer-wrap" class="composer-wrap" data-composer-layout="standard">
       <div id="quick-prompts" class="quick-prompts"></div>
       <div class="composer-speaker-row">
         <div id="composer-speaker-pill" class="composer-speaker-pill actor-alex" data-actor-id="researcher_alex" data-actor-theme="alex"></div>
@@ -2909,19 +3612,66 @@
         <input id="query-input" type="text" placeholder="Ask about the 4 papers as Alex (researcher_alex)…" autocomplete="off" />
         <button id="send-btn" class="send-btn" type="button" data-i18n="send">Send</button>
       </div>
+      <details id="demo-settings">
+        <summary data-i18n="demo_settings">Demo Settings</summary>
+        <div class="settings-panel">
+          <div id="model-toggle" class="llm-toggle" role="group" aria-label="LLM model selector">
+            <span class="llm-toggle-label" data-i18n="llm_model_label">Model</span>
+            <button id="btn-model-flash" class="llm-btn active" type="button" data-llm-model="MiniMax-M3.1-Flash" data-i18n-title="model_flash_title" title="MiniMax-M3.1-Flash: fast low-latency default">M3.1-Flash</button>
+            <button id="btn-model-m4" class="llm-btn" type="button" data-llm-model="MiniMax-M4" data-i18n-title="model_m4_title" title="MiniMax-M4: flagship deeper reasoning">M4</button>
+          </div>
+          <div id="effort-toggle" class="llm-toggle" role="group" aria-label="Thinking effort selector">
+            <span class="llm-toggle-label" data-i18n="thinking_effort_label">Thinking</span>
+            <button id="btn-effort-low" class="llm-btn" type="button" data-reasoning-effort="low" data-i18n="effort_low">Low</button>
+            <button id="btn-effort-medium" class="llm-btn active" type="button" data-reasoning-effort="medium" data-i18n="effort_medium">Medium</button>
+            <button id="btn-effort-high" class="llm-btn" type="button" data-reasoning-effort="high" data-i18n="effort_high">High</button>
+          </div>
+          <div class="settings-status">
+            <div class="mode-toggle" id="settings-mode-toggle" role="group">
+              <button id="settings-mode-live" type="button" aria-pressed="false" data-mode="live" data-i18n="mode_live">☁ Live Backend</button>
+              <button id="settings-mode-mock" type="button" aria-pressed="false" data-mode="mock" data-i18n="mode_mock">🧪 Offline Demo</button>
+            </div>
+            <details id="connection-details">
+              <summary data-i18n="connection_details">Connection Details</summary>
+              <div class="status-chips">
+                <span id="chip-backend" class="chip" data-i18n="chip_backend_resolving"></span>
+                <span id="chip-health" class="chip" data-i18n="health_checking">Checking health…</span>
+                <span id="chip-runtime" class="chip">Runtime: —</span>
+                <span id="chip-key" class="chip">API Key: —</span>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
     </div>
   </main>
 
   <!-- Right Inspector Drawer -->
-  <aside class="inspector">
-    <div id="inspector-tabs" class="inspector-tabs" role="tablist" aria-label="Inspector panel tabs">
-      <button id="tab-ev" class="active" type="button" role="tab" aria-selected="true" data-tab="ev"><span data-i18n="inspector_tab_ev">Citations</span></button>
-      <button id="tab-trace" type="button" role="tab" aria-selected="false" data-tab="trace"><span data-i18n="inspector_tab_trace">Memory &amp; Trace</span></button>
-      <button id="tab-eval" type="button" role="tab" aria-selected="false" data-tab="eval"><span data-i18n="inspector_tab_eval">Evaluation</span><span class="tab-score-badge">0.83</span></button>
+  <aside class="inspector" id="inspector" hidden>
+    <div id="inspector-resizer" class="inspector-resizer" role="separator" aria-orientation="vertical" aria-label="Resize inspector panel" tabindex="0"></div>
+    <div class="inspector-header">
+      <div id="inspector-tabs" class="inspector-tabs" role="tablist" aria-label="Inspector panel tabs">
+        <button id="tab-ev" class="active" type="button" role="tab" aria-selected="true" data-tab="ev"><span data-i18n="inspector_tab_ev">Citations</span></button>
+        <button id="tab-trace" type="button" role="tab" aria-selected="false" data-tab="trace"><span data-i18n="inspector_tab_trace">Memory &amp; Trace</span></button>
+        <button id="tab-eval" type="button" role="tab" aria-selected="false" data-tab="eval"><span data-i18n="inspector_tab_eval">Eval</span><span class="tab-score-badge">0.83</span></button>
+      </div>
+      <div class="inspector-header-actions">
+        <button id="btn-inspector-wide" class="inspector-icon-btn" type="button" aria-pressed="false" title="Widen panel (560px)" aria-label="Widen panel (560px)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.5 3.5L1.5 8L5.5 12.5M10.5 3.5L14.5 8L10.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="btn-inspector-close" class="inspector-icon-btn" type="button" title="Collapse inspector" aria-label="Collapse inspector">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div id="inspector-body" class="inspector-body"></div>
   </aside>
 </div>
+<div id="inspector-backdrop" class="inspector-backdrop" hidden aria-hidden="true"></div>
 
 <!-- Lightweight Toast Area -->
 <div id="toast-area" class="toast-area" role="status" aria-live="polite" data-toast-area="true"></div>
@@ -2949,6 +3699,16 @@
   const LANG_STORAGE_KEY = 'agentarts_rag_lang';
   const LLM_MODEL_STORAGE_KEY = 'agentarts_rag_llm_model';
   const REASONING_EFFORT_STORAGE_KEY = 'agentarts_rag_reasoning_effort';
+  const INSPECTOR_WIDTH_STORAGE_KEY = 'agentarts_rag_inspector_width';
+  const INSPECTOR_MIN_WIDTH = 360;
+  const INSPECTOR_MAX_WIDTH = 640;
+  const INSPECTOR_DEFAULT_WIDTH = 400;
+  const INSPECTOR_WIDE_WIDTH = 560;
+  const SIDEBAR_WIDTH_STORAGE_KEY = 'agentarts_rag_sidebar_width';
+  const SIDEBAR_MIN_WIDTH = 220;
+  const SIDEBAR_MAX_WIDTH = 420;
+  const SIDEBAR_DEFAULT_WIDTH = 260;
+  const MIN_CHAT_PANE_WIDTH = 420;
   const ALLOWED_LLM_MODELS = ['MiniMax-M3.1-Flash', 'MiniMax-M4'];
   const DEFAULT_LLM_MODEL = 'MiniMax-M3.1-Flash';
   const ALLOWED_REASONING_EFFORTS = ['low', 'medium', 'high'];
@@ -2969,8 +3729,10 @@
       aria_model_toggle: 'LLM model selector',
       aria_effort_toggle: 'Thinking effort selector',
       reasoning_chars_badge: '🧠 {n} chars',
-      chip_backend_live: '☁ Live Backend (Proxy Runtime)',
-      chip_backend_mock: '🧪 Offline Mock (Five-Act Demo)',
+      demo_settings: 'Demo Settings',
+      connection_details: 'Connection Details',
+      chip_backend_live: '☁ Live Backend',
+      chip_backend_mock: '🧪 Offline Demo',
       chip_backend_resolving: 'Resolving mode…',
       health_checking: 'Checking health…',
       health_ok: '● Healthz OK',
@@ -2998,6 +3760,9 @@
       actor_sub_sam: 'Isolation demo mode: skips long-term memory writes, always a 0-memory control',
       sam_isolation_hint: 'Isolation demo mode: skips long-term memory writes (skip_save_memory), always kept as a 0-memory control group',
       doc_item_hint: 'Click to insert a sample question',
+      sidebar_open: '☰ Sidebar', sidebar_close: '‹ Hide sidebar',
+      sidebar_resizer_aria: 'Resize sidebar (double-click to reset)',
+      sidebar_resizer_title: 'Drag to resize sidebar (double-click to reset)',
       sidebar_note: 'This frontend only calls its own <code>/healthz</code> and <code>/api/chat</code> and never reaches the Runtime directly; the Runtime URL and API key are configured on the BFF server side.',
       // Session bar
       session_tab_alex: 'Alex Session',
@@ -3103,14 +3868,25 @@
       // Inspector
       inspector_tab_ev: 'Citations',
       inspector_tab_trace: 'Memory & Trace',
-      inspector_tab_eval: 'Evaluation',
+      inspector_tab_eval: 'Eval',
       aria_inspector_tabs: 'Inspector panel tabs',
+      inspector_toggle_label: 'Inspector',
+      inspector_toggle_open_title: 'Open inspector panel',
+      inspector_toggle_close_title: 'Collapse inspector panel',
+      inspector_wide_title: 'Widen panel (560px)',
+      inspector_restore_title: 'Restore width (400px)',
+      inspector_close_title: 'Collapse inspector',
+      inspector_resizer_aria: 'Resize inspector panel',
+      trace_trigger_chip: 'Trace ↗',
+      trace_trigger_title: 'Open Memory & Trace in the inspector',
+      mem_banner_trace_title: 'Click to inspect cross-session memory and execution trace',
       // Evaluation Overview Tab
       eval_provenance: '12-Q Golden Benchmark · Huawei Cloud AgentArts Evaluation',
       eval_composite_label: 'Composite Score',
       eval_judges_pill: '5 LLM Judges',
       eval_run_meta: 'Dataset ai-papers-rag-eval-12 (v0.0.1) · 11/12 succeeded (1 judge 5002 timeout on long context) · 3m 22s · 209,941 tokens',
-      eval_console_btn: 'Open AgentArts Evaluation ↗',
+      eval_console_title: 'Huawei Cloud Eval · ai-papers-rag-eval-12',
+      eval_console_btn: 'Console ↗',
       eval_console_path: 'AgentArts Console → Evaluation → Evaluation Tasks → Report',
       eval_radar_title: 'AgentArts 5-Evaluator Report',
       eval_radar_pill: 'Composite 0.83',
@@ -3155,9 +3931,16 @@
       eval_cov_sub_refusal: 'Q10–Q12 · Evidence-gated refusal',
       eval_cov_sub_memory: 'Q08 Alex recall · Q09 Sam control',
       eval_loop_note: 'CI/CD Quality Loop: Offline AgentArts Evaluation gates prompt, retrieval, and model changes on this fixed 12-Q benchmark before promoting builds to the hosted Runtime (agentarts-rag-runtime), closing the loop with live OTel traces.',
-      inspector_empty_ev: 'No citations or trace data yet. After you send a question, this panel shows:<br>• Paper citation evidence — click a blue <code>[Paper, p.X]</code> or <code>[Paper, KB]</code> badge in an answer to highlight the matching evidence<br>• Memory hits (memory_hits), the LangGraph 7-node execution flowchart, the per-node Waterfall timing chart, and trace_id',
-      inspector_empty_trace: 'No question asked yet — the neutral full architecture is shown above. After a question, this panel live-highlights this turn\'s execution path, branch decision, and node timings, plus the Trace ID and the Waterfall chart.',
-      inspector_empty_citations: 'This answer returned no citation evidence (citations is empty).',
+      inspector_empty_heading: 'Ask a question to inspect live evidence',
+      inspector_empty_item1_title: 'Paper Citation Evidence',
+      inspector_empty_item1_desc: 'Locate source pages, evidence reasons, and highlighted paper excerpts.',
+      inspector_empty_item2_title: 'Cross-Session Memory & Execution Trace',
+      inspector_empty_item2_desc: 'Inspect personalized memory recall, the 7-node flow, and step timings.',
+      inspector_empty_item3_title: 'Offline Evaluation Overview',
+      inspector_empty_item3_desc: 'Review the 0.83 benchmark score and rerank gains anytime.',
+      inspector_empty_ev: 'No citations yet.',
+      inspector_empty_trace: 'No question asked yet — ask a question to highlight this turn\'s execution path and step timings.',
+      inspector_empty_citations: 'This answer did not return matching citation passages.',
       inspector_hint_insufficient: '⚠️ Evidence status is insufficient: the candidates above are low-relevance fragments and the answer took the safe-refusal branch.',
       inspector_hint_click: '💡 Click a blue <code>[Paper, p.X]</code> or <code>[Paper, KB]</code> badge in the answer to locate and highlight the evidence; clicking an evidence card also switches the highlight.',
       ev_gate_label: '🛡️ Evidence Gate: ',
@@ -3167,13 +3950,18 @@
       ev_rel_raw: 'Raw {score}',
       ev_rel_raw_title: 'Unnormalized coarse retrieval score: {raw}',
       ev_rel_na: 'Score —',
-      kb_console_btn: 'Open AgentArts Knowledge Base ↗',
+      kb_console_title: 'Huawei Cloud KB · ai-papers-kb',
+      kb_console_btn: 'Console ↗',
       kb_console_path: 'AgentArts Console → Hosting & Runtime → Knowledge Base (ai-papers-kb)',
-      memory_console_btn: 'Open AgentArts Memory ↗',
+      memory_console_title: 'Huawei Cloud Memory · rag-demo',
+      memory_console_btn: 'Console ↗',
       memory_console_path: 'AgentArts Console → Hosting & Runtime → Memory (rag-demo)',
       ev_cloud_kb: 'Cloud KB',
       ev_body_excerpt: 'Body excerpt',
-      ev_no_excerpt: 'No passage excerpt attached; open Technical Metadata below to inspect chunk identifiers.',
+      ev_no_excerpt: 'No passage excerpt attached; open Full excerpt below to inspect metadata.',
+      ev_full_excerpt: 'Full excerpt',
+      ev_full_excerpt_chars: 'Full excerpt ({n} chars)',
+      ev_details_only: 'Details & metadata',
       ev_expand_full: 'Expand full slice ({n} chars)',
       ev_collapse: 'Collapse',
       ev_copy_excerpt: 'Copy excerpt',
@@ -3191,11 +3979,16 @@
       ev_usage_cited_multi: '✓ Cited ×{n}',
       ev_usage_candidate: 'Retrieved candidate (not cited)',
       ev_counts_dual: '{retrieved} retrieved · {cited} cited',
+      trace_kpi_memory: 'Memory Hits',
+      trace_kpi_latency: 'End-to-End',
+      trace_kpi_evidence: 'Evidence',
+      trace_footer_label: 'Trace',
+      trace_meta_summary: 'Run details & model config',
       trace_none: '(none)',
-      copy_trace: '📋 Copy Trace ID',
-      copy_trace_done: '✓ Copied!',
+      copy_trace: 'Copy',
+      copy_trace_done: '✓ Copied',
       copy_trace_fail: 'Copy failed',
-      console_link: '🔗 Huawei Cloud Observability ↗',
+      console_link: 'Observability ↗',
       trace_kv_actor: 'Inspected actor (actor_id)',
       trace_kv_session: 'Session (session_id)',
       trace_kv_memory: 'Memory hits (memory_hits)',
@@ -3247,8 +4040,10 @@
       aria_model_toggle: '模型选择',
       aria_effort_toggle: '思考强度选择',
       reasoning_chars_badge: '🧠 {n} 字',
-      chip_backend_live: '☁ 真实后端（代理 Runtime）',
-      chip_backend_mock: '🧪 离线演示（Mock 五幕）',
+      demo_settings: '演示设置',
+      connection_details: '连接详情',
+      chip_backend_live: '☁ 实时后端',
+      chip_backend_mock: '🧪 离线演示',
       chip_backend_resolving: '模式解析中…',
       health_checking: '连接检测中…',
       health_ok: '● BFF /healthz 正常',
@@ -3268,7 +4063,7 @@
       sidebar_memory_console_link: '记忆库 ↗',
       sidebar_memory_console_title: '打开华为云 AgentArts 记忆库控制台 (rag-demo)',
       acts_label: '五幕演示（快捷提问）',
-      mode_live: '☁ 真实后端',
+      mode_live: '☁ 实时后端',
       mode_mock: '🧪 离线演示',
       actor_badge_alex: 'Alex · 记忆',
       actor_badge_sam: 'Sam · 隔离',
@@ -3276,6 +4071,9 @@
       actor_sub_sam: '隔离演示模式：不回写长期记忆，始终 0 记忆对照',
       sam_isolation_hint: '隔离演示模式：不回写长期记忆（skip_save_memory），始终保持 0 记忆对照组',
       doc_item_hint: '点击填入示例问题',
+      sidebar_open: '☰ 展开侧栏', sidebar_close: '‹ 收起侧栏',
+      sidebar_resizer_aria: '拖拽调整左侧栏宽度（双击还原默认）',
+      sidebar_resizer_title: '拖拽调整左侧栏宽度（双击还原默认）',
       sidebar_note: '前端只调用本服务的 <code>/healthz</code> 与 <code>/api/chat</code>，不直连 Runtime；Runtime 地址与 API Key 均配置在 BFF 服务端。',
       // Session bar
       session_tab_alex: 'Alex 会话',
@@ -3383,12 +4181,23 @@
       inspector_tab_trace: '记忆 & Trace',
       inspector_tab_eval: '评估概览',
       aria_inspector_tabs: '右栏检查器页签',
+      inspector_toggle_label: '检查器',
+      inspector_toggle_open_title: '展开右侧检查器',
+      inspector_toggle_close_title: '收起右侧检查器',
+      inspector_wide_title: '加宽面板 (560px)',
+      inspector_restore_title: '还原宽度 (400px)',
+      inspector_close_title: '收起检查器',
+      inspector_resizer_aria: '拖拽调整检查器宽度',
+      trace_trigger_chip: '查看链路',
+      trace_trigger_title: '展开检查器查看记忆与调用链',
+      mem_banner_trace_title: '点击展开检查器查看跨会话记忆与调用链',
       // Evaluation Overview Tab
       eval_provenance: '12 题黄金评测集 · 华为云 AgentArts 离线评估',
       eval_composite_label: '综合评估得分',
       eval_judges_pill: '5 维模型判定',
       eval_run_meta: '评测集 ai-papers-rag-eval-12 (v0.0.1) · 12 题成功 11 / 失败 1（长上下文裁判 5002 超时）· 3分22秒 · 209,941 Tokens',
-      eval_console_btn: '打开华为云评估中心 ↗',
+      eval_console_title: '华为云评估中心 · ai-papers-rag-eval-12',
+      eval_console_btn: '控制台 ↗',
       eval_console_path: 'AgentArts 控制台 → 评估 → 评估任务 → 评估报告',
       eval_radar_title: 'AgentArts 五维评估报告',
       eval_radar_pill: '综合 0.83',
@@ -3433,9 +4242,16 @@
       eval_cov_sub_refusal: 'Q10–Q12 · 证据门控拒答',
       eval_cov_sub_memory: 'Q08 Alex 召回 · Q09 Sam 隔离',
       eval_loop_note: '生产闭环：离线/CI 阶段通过 AgentArts 评估在固定 12 题基准上把关 Prompt、检索与模型改动，达标后再发布至托管 Runtime（agentarts-rag-runtime），并与线上 OTel 调用链形成闭环。',
-      inspector_empty_ev: '暂无引用与 Trace 数据。发送一个问题后，这里会展示：<br>• 论文引用证据（点击左侧答案中的蓝色 <code>[论文, p.X]</code> 或 <code>[论文, KB]</code> 角标可高亮对应证据）<br>• 记忆命中条数（memory_hits）、LangGraph 7 节点执行流程图、Waterfall 节点耗时瀑布图与 trace_id',
-      inspector_empty_trace: '尚未发起提问，上方为中性完整架构图。发送一个问题后，此处会实时高亮本轮执行路径、分支判断与节点耗时，并展示 Trace ID 与 Waterfall 瀑布图。',
-      inspector_empty_citations: '本轮回答没有返回引用证据（citations 为空）。',
+      inspector_empty_heading: '提问后自动展开演示证据',
+      inspector_empty_item1_title: '论文引用证据',
+      inspector_empty_item1_desc: '自动定位答案对应的论文页码、证据理由与高亮原文片段。',
+      inspector_empty_item2_title: '跨会话记忆与调用链',
+      inspector_empty_item2_desc: '直观展示个性化记忆召回、7 节点执行路径与耗时分布。',
+      inspector_empty_item3_title: '离线评估概览',
+      inspector_empty_item3_desc: '随时查看 12 题黄金集 0.83 综合分与重排增益对比。',
+      inspector_empty_ev: '暂无引用证据。',
+      inspector_empty_trace: '尚未发起提问，上方为完整 7 节点架构预览。发送问题后将实时高亮本轮执行路径与耗时分布。',
+      inspector_empty_citations: '本轮回答未返回匹配的引用片段。',
       inspector_hint_insufficient: '⚠️ 证据状态为 insufficient：以上为低相关候选片段，答案已走安全拒答分支。',
       inspector_hint_click: '💡 点击对话正文中的蓝色 <code>[论文, p.X]</code> 或 <code>[论文, KB]</code> 角标可定位高亮对应证据段；点击证据卡片也可切换高亮。',
       ev_gate_label: '🛡️ 证据门控判定：',
@@ -3445,13 +4261,18 @@
       ev_rel_raw: '粗排 {score}',
       ev_rel_raw_title: '未归一化粗排原始分：{raw}',
       ev_rel_na: '相关度 —',
-      kb_console_btn: '打开华为云知识库 ↗',
+      kb_console_title: '华为云知识库 · ai-papers-kb',
+      kb_console_btn: '控制台 ↗',
       kb_console_path: 'AgentArts 控制台 → 托管与运行 → 知识库 (ai-papers-kb)',
-      memory_console_btn: '打开华为云记忆库 ↗',
+      memory_console_title: '华为云记忆库 · rag-demo',
+      memory_console_btn: '控制台 ↗',
       memory_console_path: 'AgentArts 控制台 → 托管与运行 → 记忆库 (rag-demo)',
       ev_cloud_kb: '云端知识库',
       ev_body_excerpt: '正文片段',
-      ev_no_excerpt: '当前响应未附带切片正文摘录，可展开下方技术元数据查看定位信息。',
+      ev_no_excerpt: '当前响应未附带切片正文摘录，可展开下方详情查看定位信息。',
+      ev_full_excerpt: '展开原文',
+      ev_full_excerpt_chars: '展开原文（{n} 字）',
+      ev_details_only: '技术详情',
       ev_expand_full: '展开完整切片（{n} 字符）',
       ev_collapse: '收起',
       ev_copy_excerpt: '复制摘录',
@@ -3469,11 +4290,16 @@
       ev_usage_cited_multi: '✓ 已引用 ×{n}',
       ev_usage_candidate: '检索候选（未直接引用）',
       ev_counts_dual: '检索 {retrieved} 条 · 引用 {cited} 条',
+      trace_kpi_memory: '命中记忆',
+      trace_kpi_latency: '端到端耗时',
+      trace_kpi_evidence: '证据状态',
+      trace_footer_label: '链路',
+      trace_meta_summary: '运行详情与模型配置',
       trace_none: '（无）',
-      copy_trace: '📋 复制 Trace ID',
-      copy_trace_done: '✓ 已复制 Trace ID',
+      copy_trace: '复制',
+      copy_trace_done: '✓ 已复制',
       copy_trace_fail: '复制失败',
-      console_link: '🔗 AgentArts 观测台 ↗',
+      console_link: '观测台 ↗',
       trace_kv_actor: '检查角色（actor_id）',
       trace_kv_session: '会话 ID（session_id）',
       trace_kv_memory: '记忆命中（memory_hits）',
@@ -3729,6 +4555,7 @@
     if (tabs) tabs.setAttribute('aria-label', t('aria_session_tabs'));
     const viewToggle = $('view-mode-toggle');
     if (viewToggle) viewToggle.setAttribute('aria-label', t('aria_view_toggle'));
+    syncSidebar();
     const langToggle = $('lang-toggle');
     if (langToggle) langToggle.setAttribute('aria-label', t('lang_toggle_aria'));
     const modelToggle = $('model-toggle');
@@ -3745,6 +4572,7 @@
       sidebarMemLink.textContent = t('sidebar_memory_console_link');
       sidebarMemLink.setAttribute('title', t('sidebar_memory_console_title'));
     }
+    syncInspectorUi();
   }
 
   const PAPERS = [
@@ -3868,9 +4696,25 @@
     return actQuery(ACTS[1]);
   }
 
+  const DEFAULT_AGENTARTS_REGION = 'cn-southwest-2';
+
   function resolveConsoleLocale(lang) {
     const resolved = lang === 'zh' ? 'zh' : (lang === 'en' ? 'en' : currentLang);
     return resolved === 'zh' ? 'zh-cn' : 'en-us';
+  }
+
+  function resolveAgentartsRegion() {
+    const raw = state && state.health && typeof state.health.agentarts_region === 'string'
+      ? state.health.agentarts_region.trim()
+      : '';
+    return /^[a-z0-9-]+$/i.test(raw) ? raw : DEFAULT_AGENTARTS_REGION;
+  }
+
+  function resolveMemorySpaceId() {
+    const raw = state && state.health && typeof state.health.memory_space_id === 'string'
+      ? state.health.memory_space_id.trim()
+      : '';
+    return /^[a-zA-Z0-9._-]+$/.test(raw) ? raw : '';
   }
 
   function getObservabilityConsoleUrl(lang) {
@@ -3888,9 +4732,40 @@
       resolveConsoleLocale(lang) + '#/home/knowledge-center/knowledge-base';
   }
 
-  function getMemoryConsoleUrl(lang) {
-    return 'https://console.huaweicloud.com/agentarts/?region=cn-southwest-2&locale=' +
-      resolveConsoleLocale(lang) + '#/home/memory/list';
+  function getMemoryConsoleUrl(lang, options) {
+    const opts = options || {};
+    const rawRegion = opts.region != null ? String(opts.region).trim() : '';
+    const region = /^[a-z0-9-]+$/i.test(rawRegion) ? rawRegion : resolveAgentartsRegion();
+    const hasSpaceOverride = Object.prototype.hasOwnProperty.call(opts, 'memorySpaceId');
+    const rawSpaceId = hasSpaceOverride && opts.memorySpaceId != null
+      ? String(opts.memorySpaceId).trim()
+      : '';
+    const spaceId = hasSpaceOverride
+      ? (/^[a-zA-Z0-9._-]+$/.test(rawSpaceId) ? rawSpaceId : '')
+      : resolveMemorySpaceId();
+    const hash = spaceId
+      ? '#/home/memory/detail?id=' + encodeURIComponent(spaceId) + '&tab=search'
+      : '#/home/memory/list';
+    return 'https://console.huaweicloud.com/agentarts/?region=' +
+      encodeURIComponent(region) + '&locale=' + resolveConsoleLocale(lang) + hash;
+  }
+
+  function syncMemoryConsoleLinks() {
+    const href = getMemoryConsoleUrl();
+    const sidebarMemLink = $('link-sidebar-memory-console');
+    if (sidebarMemLink) {
+      sidebarMemLink.setAttribute('href', href);
+    }
+    const inspectorMemBtn = $('btn-memory-console');
+    if (inspectorMemBtn) {
+      inspectorMemBtn.setAttribute('href', href);
+    }
+    const msgsBox = $('messages');
+    if (msgsBox && typeof msgsBox.querySelectorAll === 'function') {
+      msgsBox.querySelectorAll('[data-memory-console-link="banner"]').forEach(function (link) {
+        link.setAttribute('href', href);
+      });
+    }
   }
 
   const OBSERVABILITY_CONSOLE_URL = 'https://console.huaweicloud.com/agentarts/?region=cn-southwest-2&locale=en-us#/home/observability/overview/business';
@@ -4461,7 +5336,10 @@
     sessionsByActor: initialStore.sessionsByActor,
     nextMsgId: initialStore.nextMsgId,
     nextTurnSeq: initialStore.nextTurnSeq,
-    inspectorTab: 'ev'
+    inspectorTab: 'ev',
+    inspectorOpen: false,
+    inspectorWidth: INSPECTOR_DEFAULT_WIDTH,
+    sidebarWidth: SIDEBAR_DEFAULT_WIDTH
   };
 
   function $(id) { return document.getElementById(id); }
@@ -5905,8 +6783,20 @@
       '</div>';
     }).join('');
 
+    const evalConsoleBarHtml =
+      '<div class="eval-console-card console-strip console-strip-emerald" data-eval-console-card="true" title="' + escapeHtml(t('eval_console_path')) + '">' +
+        '<div class="console-strip-left">' +
+          '<span class="console-strip-icon" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2.5 12.5V8.5M6.25 12.5V5.5M10 12.5V7M13.5 12.5V3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+          '</span>' +
+          '<span class="console-strip-title">' + escapeHtml(t('eval_console_title')) + '</span>' +
+        '</div>' +
+        '<a id="btn-eval-console" class="eval-console-btn" href="' + getEvaluationConsoleUrl() + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(t('eval_console_path')) + '">' + escapeHtml(t('eval_console_btn')) + '</a>' +
+      '</div>';
+
     return '<div class="eval-panel" id="eval-overview-panel" data-eval-panel="true">' +
-      // Card 1: Hero Summary + One-Click Huawei Cloud Console Button
+      evalConsoleBarHtml +
+      // Card 1: Hero Summary (0.83 Composite Score)
       '<section class="eval-card eval-hero-card" data-eval-card="hero">' +
         '<div class="eval-provenance">' + escapeHtml(t('eval_provenance')) + '</div>' +
         '<div class="eval-hero-row">' +
@@ -5918,10 +6808,8 @@
           '<span class="chip green">' + escapeHtml(t('eval_judges_pill')) + '</span>' +
         '</div>' +
         '<div class="eval-hero-meta">' + escapeHtml(t('eval_run_meta')) + '</div>' +
-        '<a id="btn-eval-console" class="eval-console-btn" href="' + getEvaluationConsoleUrl() + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('eval_console_btn')) + '</a>' +
-        '<div class="eval-console-path">' + escapeHtml(t('eval_console_path')) + '</div>' +
       '</section>' +
-      // Card 2: Huawei Cloud AgentArts 5-Evaluator Radar & Score Bars
+      // Card 2: AgentArts 5-Evaluator Radar & Score Bars (directly visible by default)
       '<section class="eval-card eval-radar-card" data-eval-card="radar">' +
         '<div class="eval-card-head">' +
           '<span class="eval-card-title">' + escapeHtml(t('eval_radar_title')) + '</span>' +
@@ -5948,16 +6836,252 @@
         '</table>' +
         '<div class="eval-footnote">' + escapeHtml(t('eval_ab_note')) + '</div>' +
       '</section>' +
-      // Card 4: 12-Question Golden Benchmark Coverage & Production Loop
-      '<section class="eval-card eval-coverage-card" data-eval-card="coverage">' +
-        '<div class="eval-card-head">' +
-          '<span class="eval-card-title">' + escapeHtml(t('eval_cov_title')) + '</span>' +
+      // Card 4: Collapsible 12-Question Golden Benchmark Coverage & Production Loop
+      '<details class="eval-card eval-coverage-card eval-details-card" data-eval-card="coverage">' +
+        '<summary class="eval-details-summary">' +
+          '<span class="eval-details-summary-left"><span class="eval-details-caret" aria-hidden="true">▸</span><span class="eval-card-title">' + escapeHtml(t('eval_cov_title')) + '</span></span>' +
           '<span class="chip">' + escapeHtml(t('eval_cov_pill')) + '</span>' +
+        '</summary>' +
+        '<div class="eval-details-body">' +
+          '<div class="eval-cat-grid">' + coverageHtml + '</div>' +
+          '<div class="eval-loop-note">' + escapeHtml(t('eval_loop_note')) + '</div>' +
         '</div>' +
-        '<div class="eval-cat-grid">' + coverageHtml + '</div>' +
-        '<div class="eval-loop-note">' + escapeHtml(t('eval_loop_note')) + '</div>' +
-      '</section>' +
+      '</details>' +
     '</div>';
+  }
+
+  function getSidebarMaxWidth() {
+    try {
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && window.innerWidth > 960) {
+        const inspW = state.inspectorOpen
+          ? (Number(state.inspectorWidth) || INSPECTOR_DEFAULT_WIDTH)
+          : 0;
+        const safeMax = Math.max(SIDEBAR_MIN_WIDTH, window.innerWidth - inspW - MIN_CHAT_PANE_WIDTH);
+        return Math.min(SIDEBAR_MAX_WIDTH, safeMax);
+      }
+    } catch (_err) {
+      // ignore in headless/node harnesses
+    }
+    return SIDEBAR_MAX_WIDTH;
+  }
+
+  function clampSidebarWidth(rawWidth) {
+    const num = Number(rawWidth);
+    const base = Number.isFinite(num) && num > 0 ? num : SIDEBAR_DEFAULT_WIDTH;
+    const maxW = getSidebarMaxWidth();
+    return Math.round(Math.max(SIDEBAR_MIN_WIDTH, Math.min(maxW, base)));
+  }
+
+  function readStoredSidebarWidth() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+      }
+    } catch (_err) {
+      // storage may be unavailable
+    }
+    return '';
+  }
+
+  function saveSidebarWidth(width) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+      }
+    } catch (_err) {
+      // storage may be unavailable
+    }
+  }
+
+  function applySidebarWidth(rawWidth, options) {
+    const opts = options || {};
+    const clamped = clampSidebarWidth(rawWidth);
+    state.sidebarWidth = clamped;
+    if (typeof document !== 'undefined') {
+      const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+      if (shell && shell.style && typeof shell.style.setProperty === 'function') {
+        shell.style.setProperty('--sidebar-width', clamped + 'px');
+      }
+    }
+    if (opts.persist !== false) {
+      saveSidebarWidth(clamped);
+    }
+    syncSidebar();
+    return clamped;
+  }
+
+  function resetSidebarWidth() {
+    return applySidebarWidth(SIDEBAR_DEFAULT_WIDTH, { persist: true });
+  }
+
+  function getInspectorMaxWidth() {
+    try {
+      if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && window.innerWidth > 960) {
+        const sidebarEl = $('sidebar');
+        const sidebarOpen = Boolean(sidebarEl && !sidebarEl.hidden);
+        const sidebarW = sidebarOpen ? (Number(state.sidebarWidth) || SIDEBAR_DEFAULT_WIDTH) : 0;
+        const safeMax = Math.max(INSPECTOR_MIN_WIDTH, window.innerWidth - sidebarW - MIN_CHAT_PANE_WIDTH);
+        return Math.min(INSPECTOR_MAX_WIDTH, safeMax);
+      }
+    } catch (_err) {
+      // ignore in headless/node harnesses
+    }
+    return INSPECTOR_MAX_WIDTH;
+  }
+
+  function clampInspectorWidth(rawWidth) {
+    const num = Number(rawWidth);
+    const base = Number.isFinite(num) && num > 0 ? num : INSPECTOR_DEFAULT_WIDTH;
+    const maxW = getInspectorMaxWidth();
+    return Math.round(Math.max(INSPECTOR_MIN_WIDTH, Math.min(maxW, base)));
+  }
+
+  function readStoredInspectorWidth() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return window.localStorage.getItem(INSPECTOR_WIDTH_STORAGE_KEY);
+      }
+    } catch (_err) {
+      // storage may be unavailable
+    }
+    return '';
+  }
+
+  function saveInspectorWidth(width) {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(INSPECTOR_WIDTH_STORAGE_KEY, String(width));
+      }
+    } catch (_err) {
+      // storage may be unavailable
+    }
+  }
+
+  function applyInspectorWidth(rawWidth, options) {
+    const opts = options || {};
+    const clamped = clampInspectorWidth(rawWidth);
+    state.inspectorWidth = clamped;
+    if (typeof document !== 'undefined' && document.querySelector) {
+      const shell = document.querySelector('.app-shell');
+      if (shell && shell.style && typeof shell.style.setProperty === 'function') {
+        shell.style.setProperty('--inspector-width', clamped + 'px');
+      }
+    }
+    if (opts.persist !== false) {
+      saveInspectorWidth(clamped);
+    }
+    syncInspectorUi();
+    return clamped;
+  }
+
+  function toggleInspectorWide() {
+    const nextWidth = state.inspectorWidth >= 500
+      ? INSPECTOR_DEFAULT_WIDTH
+      : INSPECTOR_WIDE_WIDTH;
+    return applyInspectorWidth(nextWidth, { persist: true });
+  }
+
+  function syncInspectorUi() {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    const panel = $('inspector');
+    const backdrop = $('inspector-backdrop');
+    const toggleBtn = $('btn-inspector-toggle');
+    const toggleLabel = $('inspector-toggle-label');
+    const toggleBadge = $('inspector-toggle-badge');
+    const wideBtn = $('btn-inspector-wide');
+    const closeBtn = $('btn-inspector-close');
+    const resizer = $('inspector-resizer');
+    const isOpen = Boolean(state.inspectorOpen);
+    const isWide = Number(state.inspectorWidth) >= 500;
+
+    if (panel) panel.hidden = !isOpen;
+    if (backdrop) backdrop.hidden = !isOpen;
+
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      if (toggleBtn.classList) toggleBtn.classList.toggle('active', isOpen);
+      toggleBtn.setAttribute('title', t(isOpen ? 'inspector_toggle_close_title' : 'inspector_toggle_open_title'));
+    }
+    if (toggleLabel) {
+      toggleLabel.textContent = t('inspector_toggle_label');
+    }
+    if (toggleBadge) {
+      const msg = findActiveMessage();
+      if (msg && msg.response) {
+        const cites = Array.isArray(msg.response.citations) ? msg.response.citations : [];
+        toggleBadge.textContent = String(cites.length);
+        if (toggleBadge.classList) toggleBadge.classList.add('is-count');
+      } else {
+        toggleBadge.textContent = EVALUATION_DATA.compositeScore.toFixed(2);
+        if (toggleBadge.classList) toggleBadge.classList.remove('is-count');
+      }
+    }
+    if (wideBtn) {
+      const wideLabel = t(isWide ? 'inspector_restore_title' : 'inspector_wide_title');
+      wideBtn.setAttribute('aria-pressed', String(isWide));
+      wideBtn.setAttribute('title', wideLabel);
+      wideBtn.setAttribute('aria-label', wideLabel);
+      if (wideBtn.classList) wideBtn.classList.toggle('active', isWide);
+    }
+    if (closeBtn) {
+      const closeLabel = t('inspector_close_title');
+      closeBtn.setAttribute('title', closeLabel);
+      closeBtn.setAttribute('aria-label', closeLabel);
+    }
+    if (resizer) {
+      resizer.setAttribute('aria-label', t('inspector_resizer_aria'));
+      resizer.setAttribute('aria-valuemin', String(INSPECTOR_MIN_WIDTH));
+      resizer.setAttribute('aria-valuemax', String(getInspectorMaxWidth()));
+      resizer.setAttribute('aria-valuenow', String(state.inspectorWidth));
+    }
+    syncComposerLayoutMode();
+  }
+
+  function syncComposerLayoutMode() {
+    if (typeof document === 'undefined' || !document.getElementById) return false;
+    const sidebarEl = $('sidebar');
+    const sidebarClosed = !sidebarEl || Boolean(sidebarEl.hidden);
+    const inspectorClosed = !state.inspectorOpen;
+    const isCompareFlat = state.viewMode === 'compare' && sidebarClosed && inspectorClosed;
+    const layoutVal = isCompareFlat ? 'compare-flat' : 'standard';
+    const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+    if (shell) {
+      if (shell.classList) shell.classList.toggle('compare-flat-composer', isCompareFlat);
+      if (shell.setAttribute) {
+        shell.setAttribute('data-view-mode', state.viewMode || 'single');
+        shell.setAttribute('data-composer-layout', layoutVal);
+      }
+    }
+    const composerWrap = $('composer-wrap') || (document.querySelector ? document.querySelector('.composer-wrap') : null);
+    if (composerWrap) {
+      if (composerWrap.classList) composerWrap.classList.toggle('composer-flat', isCompareFlat);
+      if (composerWrap.setAttribute) {
+        composerWrap.setAttribute('data-composer-layout', layoutVal);
+      }
+    }
+    return isCompareFlat;
+  }
+
+  function setInspectorOpen(open, options) {
+    const opts = options || {};
+    state.inspectorOpen = Boolean(open);
+    if (state.inspectorOpen) {
+      applyInspectorWidth(state.inspectorWidth, { persist: false });
+      const sidebarEl = $('sidebar');
+      if (sidebarEl && !sidebarEl.hidden) {
+        applySidebarWidth(state.sidebarWidth, { persist: false });
+      }
+    }
+    if (opts.tab) {
+      setInspectorTab(opts.tab);
+    } else {
+      syncInspectorUi();
+    }
+    return state.inspectorOpen;
+  }
+
+  function toggleInspectorOpen() {
+    return setInspectorOpen(!state.inspectorOpen);
   }
 
   function setInspectorTab(tab) {
@@ -5969,11 +7093,29 @@
       btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
     });
     renderInspector();
+    syncInspectorUi();
+  }
+
+  function anySessionBusy() {
+    return Object.values(state.sessionsByActor || {}).some(session => session && session.loading);
+  }
+
+  function updateModeAvailability(busy) {
+    const missingRuntime = state.health && state.health.runtime_invocations_url_configured === false;
+    document.querySelectorAll('.mode-toggle button').forEach(function (btn) {
+      btn.disabled = busy || (Boolean(missingRuntime) && btn.getAttribute('data-mode') === 'live');
+    });
   }
 
   function updateModeButtons() {
-    document.querySelectorAll('#mode-toggle button').forEach(function (btn) {
-      btn.classList.toggle('active', btn.getAttribute('data-mode') === state.mode);
+    updateModeAvailability(anySessionBusy());
+    document.querySelectorAll('.mode-toggle').forEach(function (group) {
+      group.setAttribute('aria-label', t('mode_label'));
+    });
+    document.querySelectorAll('.mode-toggle button').forEach(function (btn) {
+      const selected = btn.getAttribute('data-mode') === state.mode;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
     });
     const chip = $('chip-backend');
     if (state.mode === 'live') {
@@ -6007,6 +7149,7 @@
     document.querySelectorAll('#view-mode-toggle .view-mode-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-view') === state.viewMode);
     });
+    syncComposerLayoutMode();
   }
 
   function updateNewChatButtons() {
@@ -6108,9 +7251,8 @@
       clearChat.textContent = t('clear_chat');
       clearChat.title = activeBusy ? t('clear_chat_busy_tooltip') : t('clear_chat_title');
     }
-    const anyBusy = Object.keys(state.sessionsByActor || {}).some(function (k) {
-      return Boolean(state.sessionsByActor[k] && state.sessionsByActor[k].loading);
-    });
+    const anyBusy = anySessionBusy();
+    updateModeAvailability(anyBusy);
     document.querySelectorAll('#model-toggle .llm-btn, #effort-toggle .llm-btn').forEach(function (btn) {
       btn.disabled = anyBusy;
     });
@@ -6364,7 +7506,7 @@
     // Only Alex's own recalls may carry the purple "preference applied" banner.
     if (isAlex && memoryHits > 0) {
       const detail = note || t('mem_applied_detail');
-      return '<div class="memory-status-banner memory-applied" data-memory-state="applied" data-actor-id="' + escapeHtml(actorId) + '" data-memory-hits="' + memoryHits + '">' +
+      return '<div class="memory-status-banner memory-applied" data-memory-state="applied" data-actor-id="' + escapeHtml(actorId) + '" data-memory-hits="' + memoryHits + '" title="' + escapeHtml(t('mem_banner_trace_title')) + '">' +
         '<div class="memory-banner-head">' +
           '<span class="memory-banner-title">' + escapeHtml(t('mem_applied_title')) +
             '<span class="memory-banner-pill applied">' + escapeHtml(t('mem_hits', { actor: actorLabel, n: memoryHits })) + '</span>' +
@@ -6479,6 +7621,11 @@
       if (r.evidence_status) footerChips.push('<span class="chip ' + (r.evidence_status === 'sufficient' ? 'green' : 'orange') + '">' + escapeHtml(r.evidence_status) + '</span>');
       if (!llmBadges && r.upstream_latency_ms != null) footerChips.push('<span class="chip">' + escapeHtml(String(r.upstream_latency_ms)) + ' ms</span>');
       footerChips.push('<span class="chip">' + escapeHtml(t('citation_count', { n: citesCount })) + '</span>');
+      footerChips.push(
+        '<button type="button" class="chip trace-trigger-btn" data-open-trace="true" data-actor-id="' + escapeHtml(actorId) + '" data-msg-id="' + escapeHtml(String(turn.assistantMsgId)) + '" title="' + escapeHtml(t('trace_trigger_title')) + '">' +
+          escapeHtml(t('trace_trigger_chip')) +
+        '</button>'
+      );
 
       bodyHtml =
         '<div class="compare-question-box"><div class="compare-question-label">' + escapeHtml(t('compare_question_by', { name: meta.displayName })) + '</div>' + escapeHtml(turn.query) + '</div>' +
@@ -6670,14 +7817,48 @@
           }
           state.inspectorTab = 'ev';
           renderMessages({ preserveScroll: true });
-          setInspectorTab('ev');
-          scrollActiveEvidence();
+          setInspectorOpen(true, { tab: 'ev' });
+          scrollActiveEvidence({ pulse: true });
         });
       });
 
       box.querySelectorAll('[data-memory-console-link="banner"]').forEach(function (link) {
         link.addEventListener('click', function (ev) {
           if (ev && ev.stopPropagation) ev.stopPropagation();
+        });
+      });
+
+      box.querySelectorAll('.memory-status-banner').forEach(function (banner) {
+        banner.addEventListener('click', function (ev) {
+          if (ev && ev.target && ev.target.closest && ev.target.closest('a, button')) return;
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          const cardEl = banner.closest ? banner.closest('.compare-card') : null;
+          const cardActor = (cardEl && cardEl.getAttribute('data-compare-actor')) ||
+            banner.getAttribute('data-actor-id') || state.compareInspectActor || ALEX_ACTOR_ID;
+          const pair = resolveComparisonPair(state.sessionsByActor);
+          const chosenTurn = cardActor === SAM_ACTOR_ID ? pair.samTurn : pair.alexTurn;
+          state.compareInspectActor = cardActor;
+          if (chosenTurn && chosenTurn.assistantMsgId != null) {
+            const session = getOrCreateSession(state, cardActor);
+            session.activeMsgId = chosenTurn.assistantMsgId;
+          }
+          renderMessages({ preserveScroll: true });
+          setInspectorOpen(true, { tab: 'trace' });
+        });
+      });
+
+      box.querySelectorAll('[data-open-trace="true"]').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          const cardActor = btn.getAttribute('data-actor-id') || state.compareInspectActor || ALEX_ACTOR_ID;
+          const msgId = Number(btn.getAttribute('data-msg-id'));
+          state.compareInspectActor = cardActor;
+          if (Number.isFinite(msgId)) {
+            const session = getOrCreateSession(state, cardActor);
+            session.activeMsgId = msgId;
+          }
+          renderMessages({ preserveScroll: true });
+          setInspectorOpen(true, { tab: 'trace' });
         });
       });
 
@@ -6768,6 +7949,9 @@
             ? '<span class="chip">' + escapeHtml(formatMs(r.upstream_latency_ms)) + '</span>'
             : '') +
           '<span class="chip">' + escapeHtml(t('citation_count', { n: citesCount })) + '</span>' +
+          '<button type="button" class="chip trace-trigger-btn" data-open-trace="true" data-msg-id="' + msg.id + '" title="' + escapeHtml(t('trace_trigger_title')) + '">' +
+            escapeHtml(t('trace_trigger_chip')) +
+          '</button>' +
         '</div>';
         return '<div class="msg-assistant' + (isActiveTurn ? ' active-turn' : '') + '" data-msg-id="' + msg.id + '" data-actor-theme="' + actorMeta.theme + '">' +
           '<div class="assistant-meta">' + metaParts.join(' ') + '</div>' +
@@ -6812,14 +7996,40 @@
         }
         state.inspectorTab = 'ev';
         renderMessages({ preserveScroll: true });
-        setInspectorTab('ev');
-        scrollActiveEvidence();
+        setInspectorOpen(true, { tab: 'ev' });
+        scrollActiveEvidence({ pulse: true });
       });
     });
 
     box.querySelectorAll('[data-memory-console-link="banner"]').forEach(function (link) {
       link.addEventListener('click', function (ev) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
+      });
+    });
+
+    box.querySelectorAll('.memory-status-banner').forEach(function (banner) {
+      banner.addEventListener('click', function (ev) {
+        if (ev && ev.target && ev.target.closest && ev.target.closest('a, button')) return;
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        const cardEl = banner.closest ? banner.closest('.msg-assistant[data-msg-id]') : null;
+        const msgId = cardEl ? Number(cardEl.getAttribute('data-msg-id')) : NaN;
+        if (Number.isFinite(msgId)) {
+          session.activeMsgId = msgId;
+        }
+        renderMessages({ preserveScroll: true });
+        setInspectorOpen(true, { tab: 'trace' });
+      });
+    });
+
+    box.querySelectorAll('[data-open-trace="true"]').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        const msgId = Number(btn.getAttribute('data-msg-id'));
+        if (Number.isFinite(msgId)) {
+          session.activeMsgId = msgId;
+        }
+        renderMessages({ preserveScroll: true });
+        setInspectorOpen(true, { tab: 'trace' });
       });
     });
 
@@ -7060,6 +8270,54 @@
     return out;
   }
 
+  function highlightEscapedSegment(escapedSeg, re) {
+    if (!escapedSeg || !re) return escapedSeg;
+    const entities = [];
+    const safe = escapedSeg.replace(/&(?:amp|lt|gt|quot|#39|#x[0-9a-f]+|#\d+);/gi, function (ent) {
+      const idx = entities.length;
+      entities.push(ent);
+      return '\u0001ENT' + idx + '\u0001';
+    });
+    const highlighted = safe.replace(re, function (match) {
+      return '<mark class="ev-hl">' + match + '</mark>';
+    });
+    return highlighted.replace(/\u0001ENT(\d+)\u0001/g, function (_m, idx) {
+      return entities[Number(idx)] || '';
+    });
+  }
+
+  function renderExcerptHtml(rawText, query) {
+    const text = String(rawText == null ? '' : rawText);
+    if (!text) return '';
+    const escaped = escapeHtml(text).replace(/\u0000|\u0001/g, '');
+    const mathTokens = [];
+    function stash(html) {
+      const idx = mathTokens.length;
+      mathTokens.push(html);
+      return '\u0000MTOK' + idx + '\u0000';
+    }
+    const withMathTokens = renderMathInEscapedLine(escaped, stash);
+    const terms = extractQueryKeywords(query);
+    let result = withMathTokens;
+    if (terms.length > 0) {
+      const patterns = terms.map(function (term) {
+        const esc = escapeRegExp(escapeHtml(term));
+        if (/^[A-Za-z0-9_-]+$/.test(term)) {
+          return '\\b' + esc + '\\b';
+        }
+        return esc;
+      });
+      const re = new RegExp('(' + patterns.join('|') + ')', 'gi');
+      result = withMathTokens.split(/(\u0000MTOK\d+\u0000)/).map(function (part) {
+        if (/^\u0000MTOK\d+\u0000$/.test(part)) return part;
+        return highlightEscapedSegment(part, re);
+      }).join('');
+    }
+    return result.replace(/\u0000MTOK(\d+)\u0000/g, function (_m, idx) {
+      return mathTokens[Number(idx)] || '';
+    });
+  }
+
   function resolveExcerptSlices(citation) {
     const c = citation && typeof citation === 'object' ? citation : {};
     const full = String(c.text || c.content || '').trim();
@@ -7213,22 +8471,19 @@
     if (usageBadgeHtml) {
       sourceParts.push(usageBadgeHtml);
     }
-    if (c.document_name) {
-      sourceParts.push(
-        '<span class="ev-source-pill" title="' + escapeHtml(String(c.document_name)) + '">📄 ' +
-          escapeHtml(String(c.document_name)) +
-        '</span>'
-      );
-    }
     sourceParts.push('<span class="ev-source-pill" data-ev-location="true">' + escapeHtml(pageLabel) + '</span>');
     sourceParts.push('<span class="ev-section-tag" data-ev-section="true">§ ' + escapeHtml(sectionLabel) + '</span>');
+
+    const perCardReason = c.evidence_reason != null ? String(c.evidence_reason).trim() : '';
+    const reasonHtml = perCardReason
+      ? '<div class="ev-reason-line" data-ev-reason="true">' + escapeHtml(perCardReason) + '</div>'
+      : '';
 
     const slices = resolveExcerptSlices(c);
     let quoteHtml = '';
     if (slices.hasExcerpt) {
-      const displayRaw = (isExpanded && slices.expandable) ? slices.full : slices.preview;
-      quoteHtml = '<div class="ev-quote-box" data-ev-excerpt="true" data-expanded="' + (isExpanded ? 'true' : 'false') + '">' +
-        highlightQueryTerms(displayRaw, query) +
+      quoteHtml = '<div class="ev-quote-box ev-quote-clamp" data-ev-excerpt="true">' +
+        renderExcerptHtml(slices.preview, query) +
       '</div>';
     } else {
       quoteHtml = '<div class="ev-quote-box ev-quote-empty" data-ev-excerpt="empty">' +
@@ -7237,16 +8492,6 @@
     }
 
     const actionBtns = [];
-    if (slices.expandable) {
-      const expandText = isExpanded
-        ? t('ev_collapse')
-        : t('ev_expand_full', { n: slices.charCount });
-      actionBtns.push(
-        '<button type="button" class="ev-btn ev-btn-expand" data-ev-action="toggle-expand" data-index="' + index + '">' +
-          escapeHtml(expandText) +
-        '</button>'
-      );
-    }
     if (slices.hasExcerpt) {
       actionBtns.push(
         '<button type="button" class="ev-btn" data-ev-action="copy-excerpt" data-index="' + index + '">' +
@@ -7264,8 +8509,11 @@
       );
     }
 
-    // Technical metadata drawer (collapsed by default so chunk_id/doc_id stay off the main card)
+    // Secondary metadata + raw coarse/rerank scores tucked inside the collapsible drawer
     const techRows = [];
+    if (c.document_name) {
+      techRows.push('<span class="ev-tech-k">file</span><span class="ev-tech-v">' + escapeHtml(String(c.document_name)) + '</span>');
+    }
     if (c.chunk_id) {
       techRows.push('<span class="ev-tech-k">' + escapeHtml(t('ev_tech_chunk_id')) + '</span><span class="ev-tech-v">' + escapeHtml(String(c.chunk_id)) + '</span>');
     }
@@ -7281,10 +8529,22 @@
     }
     techRows.push('<span class="ev-tech-k">' + escapeHtml(t('ev_tech_rank')) + '</span><span class="ev-tech-v">#' + rankNum + '</span>');
 
-    const techDrawerHtml =
-      '<details class="ev-tech-details" data-ev-tech="true" data-index="' + index + '"' + (isTechOpen ? ' open' : '') + '>' +
-        '<summary>' + escapeHtml(t('ev_tech_meta')) + '</summary>' +
-        '<div class="ev-tech-grid">' + techRows.join('') + '</div>' +
+    const detailsOpen = Boolean(isExpanded || isTechOpen);
+    const detailsSummaryLabel = slices.hasExcerpt
+      ? (slices.expandable ? t('ev_full_excerpt_chars', { n: slices.charCount }) : t('ev_full_excerpt'))
+      : t('ev_details_only');
+    const fullPassageHtml = slices.hasExcerpt
+      ? '<div class="ev-full-passage" data-ev-full-excerpt="true">' + renderExcerptHtml(slices.full, query) + '</div>'
+      : '';
+
+    const fullDetailsHtml =
+      '<details class="ev-full-details" data-ev-details="true" data-ev-tech="true" data-index="' + index + '"' + (detailsOpen ? ' open' : '') + '>' +
+        '<summary><span class="ev-full-details-caret" aria-hidden="true">▸</span><span>' + escapeHtml(detailsSummaryLabel) + '</span></summary>' +
+        '<div class="ev-full-details-body">' +
+          fullPassageHtml +
+          (actionBtns.length > 0 ? '<div class="ev-actions">' + actionBtns.join('') + '</div>' : '') +
+          '<div class="ev-tech-grid">' + techRows.join('') + '</div>' +
+        '</div>' +
       '</details>';
 
     return '<div class="ev-card ' + paperMeta.paperClass + (isCandidateOnly ? ' ev-card-candidate' : '') + (isActive ? ' highlight' : '') + '"' +
@@ -7298,15 +8558,12 @@
         '<div class="ev-score-wrap">' +
           '<span class="ev-rel-badge ' + scoreMeta.tierClass + '" data-ev-tier="' + scoreMeta.tier + '"' +
             (scoreMeta.title ? (' title="' + escapeHtml(scoreMeta.title) + '"') : '') + '>' + escapeHtml(scoreMeta.label) + '</span>' +
-          '<div class="ev-score-bar"><div class="ev-score-fill ' + scoreMeta.tierClass + '" style="width:' + scoreMeta.pct.toFixed(1) + '%;"></div></div>' +
         '</div>' +
       '</div>' +
       '<div class="ev-source-line">' + sourceParts.join('') + '</div>' +
+      reasonHtml +
       quoteHtml +
-      '<div class="ev-footer">' +
-        (actionBtns.length > 0 ? '<div class="ev-actions">' + actionBtns.join('') + '</div>' : '') +
-        techDrawerHtml +
-      '</div>' +
+      fullDetailsHtml +
     '</div>';
   }
 
@@ -7326,10 +8583,21 @@
     '</span>';
   }
 
-  function scrollActiveEvidence() {
+  function scrollActiveEvidence(options) {
+    const opts = options || {};
     const card = document.querySelector('.ev-card.highlight');
-    if (card && card.scrollIntoView) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (card) {
+      if (card.scrollIntoView) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (opts.pulse !== false && card.classList && typeof card.classList.add === 'function') {
+        card.classList.remove('ev-pulse');
+        card.classList.add('ev-pulse');
+        const pulseTimer = setTimeout(function () {
+          if (card.classList) card.classList.remove('ev-pulse');
+        }, 900);
+        if (pulseTimer && typeof pulseTimer.unref === 'function') pulseTimer.unref();
+      }
     }
   }
 
@@ -7369,25 +8637,71 @@
   }
 
   function renderKbConsoleCardHtml() {
-    return '<div class="kb-console-card" data-kb-console-card="true">' +
-      '<a id="btn-kb-console" class="kb-console-btn" href="' + getKnowledgeBaseConsoleUrl() + '" target="_blank" rel="noopener noreferrer">' +
+    return '<div class="kb-console-card console-strip console-strip-blue" data-kb-console-card="true" title="' + escapeHtml(t('kb_console_path')) + '">' +
+      '<div class="console-strip-left">' +
+        '<span class="console-strip-icon" aria-hidden="true">' +
+          '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2.5 3.5A1.5 1.5 0 0 1 4 2h8.5v11.5H4A1.5 1.5 0 0 1 2.5 12V3.5Z" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 5.25H10M5.5 8H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' +
+        '</span>' +
+        '<span class="console-strip-title">' + escapeHtml(t('kb_console_title')) + '</span>' +
+      '</div>' +
+      '<a id="btn-kb-console" class="kb-console-btn" href="' + getKnowledgeBaseConsoleUrl() + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(t('kb_console_path')) + '">' +
         escapeHtml(t('kb_console_btn')) +
       '</a>' +
-      '<div class="kb-console-path">' + escapeHtml(t('kb_console_path')) + '</div>' +
     '</div>';
   }
 
   function renderMemoryConsoleCardHtml() {
-    return '<div class="memory-console-card" data-memory-console-card="true">' +
-      '<a id="btn-memory-console" class="memory-console-btn" href="' + getMemoryConsoleUrl() + '" target="_blank" rel="noopener noreferrer">' +
+    return '<div class="memory-console-card console-strip console-strip-purple" data-memory-console-card="true" title="' + escapeHtml(t('memory_console_path')) + '">' +
+      '<div class="console-strip-left">' +
+        '<span class="console-strip-icon" aria-hidden="true">' +
+          '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.75 7.75a2.25 2.25 0 1 1 4.5 0c0 1.25-1 1.75-1.5 2.5H7.25c-.5-.75-1.5-1.25-1.5-2.5Z" stroke="currentColor" stroke-width="1.2"/></svg>' +
+        '</span>' +
+        '<span class="console-strip-title">' + escapeHtml(t('memory_console_title')) + '</span>' +
+      '</div>' +
+      '<a id="btn-memory-console" class="memory-console-btn" href="' + getMemoryConsoleUrl() + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(t('memory_console_path')) + '">' +
         escapeHtml(t('memory_console_btn')) +
       '</a>' +
-      '<div class="memory-console-path">' + escapeHtml(t('memory_console_path')) + '</div>' +
+    '</div>';
+  }
+
+  function renderInspectorEmptyGuideHtml() {
+    return '<div class="inspector-empty-guide" data-inspector-empty-guide="true">' +
+      '<div class="inspector-empty-heading">' + escapeHtml(t('inspector_empty_heading')) + '</div>' +
+      '<div class="inspector-empty-list">' +
+        '<div class="inspector-empty-row">' +
+          '<span class="inspector-empty-ico blue" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 2.5h7.5L13 5v8.5H3V2.5Z" stroke="currentColor" stroke-width="1.35"/><path d="M5.5 7.5h5M5.5 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>' +
+          '</span>' +
+          '<div class="inspector-empty-text">' +
+            '<span class="inspector-empty-title">' + escapeHtml(t('inspector_empty_item1_title')) + '</span>' +
+            '<span class="inspector-empty-desc">' + escapeHtml(t('inspector_empty_item1_desc')) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="inspector-empty-row">' +
+          '<span class="inspector-empty-ico purple" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="4" cy="4" r="2" stroke="currentColor" stroke-width="1.35"/><circle cx="12" cy="8" r="2" stroke="currentColor" stroke-width="1.35"/><circle cx="4" cy="12" r="2" stroke="currentColor" stroke-width="1.35"/><path d="M5.8 4.9 10.2 7.1M5.8 11.1 10.2 8.9" stroke="currentColor" stroke-width="1.25"/></svg>' +
+          '</span>' +
+          '<div class="inspector-empty-text">' +
+            '<span class="inspector-empty-title">' + escapeHtml(t('inspector_empty_item2_title')) + '</span>' +
+            '<span class="inspector-empty-desc">' + escapeHtml(t('inspector_empty_item2_desc')) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="inspector-empty-row">' +
+          '<span class="inspector-empty-ico emerald" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 12V8.5M6.3 12V5.5M9.7 12V7M13 12V4" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>' +
+          '</span>' +
+          '<div class="inspector-empty-text">' +
+            '<span class="inspector-empty-title">' + escapeHtml(t('inspector_empty_item3_title')) + '</span>' +
+            '<span class="inspector-empty-desc">' + escapeHtml(t('inspector_empty_item3_desc')) + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
     '</div>';
   }
 
   function renderInspector() {
     const el = $('inspector-body');
+    syncInspectorUi();
     if (state.inspectorTab === 'eval') {
       el.innerHTML = renderEvaluationPanelHtml();
       return;
@@ -7402,7 +8716,7 @@
         return;
       }
       el.innerHTML = renderKbConsoleCardHtml() +
-        '<div class="inspector-empty">' + t('inspector_empty_ev') + '</div>';
+        renderInspectorEmptyGuideHtml();
       return;
     }
     const r = msg.response;
@@ -7461,29 +8775,6 @@
         gateBannerHtml +
         cards + statusHint;
 
-      el.querySelectorAll('[data-ev-action="toggle-expand"]').forEach(function (btn) {
-        btn.addEventListener('click', function (ev) {
-          if (ev && ev.stopPropagation) ev.stopPropagation();
-          const idx = Number(btn.getAttribute('data-index'));
-          if (!Number.isFinite(idx) || idx < 0 || idx >= citations.length) return;
-          const nextExpanded = !isCitationExpanded(inspectedSession, msg.id, idx);
-          setCitationExpanded(inspectedSession, msg.id, idx, nextExpanded);
-          const cardEl = btn.closest ? btn.closest('.ev-card') : null;
-          const quoteEl = cardEl && cardEl.querySelector ? cardEl.querySelector('[data-ev-excerpt]') : null;
-          const slices = resolveExcerptSlices(citations[idx]);
-          if (quoteEl && slices.hasExcerpt) {
-            const displayRaw = nextExpanded ? slices.full : slices.preview;
-            quoteEl.innerHTML = highlightQueryTerms(displayRaw, turnQuery);
-            quoteEl.setAttribute('data-expanded', nextExpanded ? 'true' : 'false');
-            btn.textContent = nextExpanded ? t('ev_collapse') : t('ev_expand_full', { n: slices.charCount });
-          } else {
-            const prevScroll = el.scrollTop;
-            renderInspector();
-            el.scrollTop = prevScroll;
-          }
-        });
-      });
-
       el.querySelectorAll('[data-ev-action="copy-excerpt"]').forEach(function (btn) {
         btn.addEventListener('click', async function (ev) {
           if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -7513,13 +8804,14 @@
         });
       });
 
-      el.querySelectorAll('[data-ev-tech="true"]').forEach(function (detailsEl) {
+      el.querySelectorAll('[data-ev-details="true"]').forEach(function (detailsEl) {
         detailsEl.addEventListener('click', function (ev) {
           if (ev && ev.stopPropagation) ev.stopPropagation();
         });
         detailsEl.addEventListener('toggle', function () {
           const idx = Number(detailsEl.getAttribute('data-index'));
           if (Number.isFinite(idx)) {
+            setCitationExpanded(inspectedSession, msg.id, idx, Boolean(detailsEl.open));
             setCitationTechOpen(inspectedSession, msg.id, idx, Boolean(detailsEl.open));
           }
         });
@@ -7565,28 +8857,70 @@
     }
 
     const traceId = r.trace_id ? String(r.trace_id) : '';
-    const memoryHitText = r.memory_hits != null ? String(r.memory_hits) : '0';
+    const rawMemHits = Number(r.memory_hits);
+    const memoryHitsNum = Number.isFinite(rawMemHits) && rawMemHits > 0 ? Math.floor(rawMemHits) : 0;
+    const memoryHitText = String(memoryHitsNum);
     const inspectedSessionId = r.session_id || msg.sessionId || inspectedSession.sessionId || '—';
+    const latencyKpiText = r.upstream_latency_ms != null
+      ? formatMs(r.upstream_latency_ms)
+      : (waterfall.totalMs > 0 ? formatMs(waterfall.totalMs) : '—');
+    const evidenceStatusText = r.evidence_status || 'unknown';
+    const evidenceTone = evidenceStatusText === 'sufficient'
+      ? 'green'
+      : (evidenceStatusText === 'insufficient' ? 'orange' : '');
+    const memTone = (inspectedActorId === ALEX_ACTOR_ID && memoryHitsNum > 0) ? 'purple' : '';
+
+    const kpiRowHtml =
+      '<div class="trace-kpi-grid" data-trace-kpi="true">' +
+        '<div class="trace-kpi-card" data-trace-kpi-item="memory">' +
+          '<span class="trace-kpi-label">' + escapeHtml(t('trace_kpi_memory')) + '</span>' +
+          '<span class="trace-kpi-value ' + memTone + '">' + escapeHtml(t('trace_kv_memory_value', { n: memoryHitText })) + '</span>' +
+        '</div>' +
+        '<div class="trace-kpi-card" data-trace-kpi-item="latency">' +
+          '<span class="trace-kpi-label">' + escapeHtml(t('trace_kpi_latency')) + '</span>' +
+          '<span class="trace-kpi-value">' + escapeHtml(latencyKpiText) + '</span>' +
+        '</div>' +
+        '<div class="trace-kpi-card" data-trace-kpi-item="evidence">' +
+          '<span class="trace-kpi-label">' + escapeHtml(t('trace_kpi_evidence')) + '</span>' +
+          '<span class="trace-kpi-value ' + evidenceTone + '">' + escapeHtml(evidenceStatusText) + '</span>' +
+        '</div>' +
+      '</div>';
+
+    const traceFooterBarHtml =
+      '<div class="trace-footer-bar console-strip" data-trace-footer="true">' +
+        '<div class="trace-footer-id-wrap console-strip-left">' +
+          '<span class="console-strip-icon" aria-hidden="true">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>' +
+          '</span>' +
+          '<span class="trace-footer-label console-strip-title">' + escapeHtml(t('trace_footer_label')) + '</span>' +
+          '<span class="trace-id" title="' + escapeHtml(traceId || t('trace_none')) + '">' + escapeHtml(traceId || t('trace_none')) + '</span>' +
+        '</div>' +
+        '<div class="trace-footer-actions">' +
+          '<button id="btn-copy-trace" class="console-strip-pill copy-trace-btn" aria-live="polite" type="button"' + (traceId ? '' : ' disabled') + '>' + escapeHtml(t('copy_trace')) + '</button>' +
+          '<a class="console-strip-pill trace-console-link" href="' + getObservabilityConsoleUrl() + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('console_link')) + '</a>' +
+        '</div>' +
+      '</div>';
+
+    const traceMetaDetailsHtml =
+      '<details class="trace-meta-details" data-trace-meta="true">' +
+        '<summary><span>' + escapeHtml(t('trace_meta_summary')) + '</span><span class="' + inspectedActorMeta.badgeClass + '">👤 ' + escapeHtml(inspectedActorMeta.displayName) + '</span></summary>' +
+        '<div class="trace-meta-body">' +
+          '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_actor')) + '</span><span>' + escapeHtml(inspectedActorMeta.actorId) + '</span></div>' +
+          '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_session')) + '</span><span>' + escapeHtml(inspectedSessionId) + '</span></div>' +
+          '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_memory')) + '</span><span>' + escapeHtml(t('trace_kv_memory_value', { n: memoryHitText })) + '</span></div>' +
+          '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_mode')) + '</span><span>' + escapeHtml((r.mode || '') + (r.fallback ? ' · fallback' : '')) + '</span></div>' +
+          '<div class="trace-kv" data-trace-kv="llm_model"><span>' + escapeHtml(t('trace_kv_llm_model')) + '</span><span>' + escapeHtml(r.llm_model || '—') + '</span></div>' +
+          '<div class="trace-kv" data-trace-kv="thinking_effort"><span>' + escapeHtml(t('trace_kv_thinking_effort')) + '</span><span>' + escapeHtml(r.reasoning_effort ? localizedEffortLabel(r.reasoning_effort) : '—') + '</span></div>' +
+          '<div class="trace-kv" data-trace-kv="reasoning_output"><span>' + escapeHtml(t('trace_kv_reasoning_output')) + '</span><span>' + escapeHtml(r.reasoning_chars != null ? t('trace_kv_reasoning_chars', { n: Math.max(0, Math.floor(Number(r.reasoning_chars) || 0)) }) : '—') + '</span></div>' +
+          '<div class="trace-kv"><span>retriever_backend</span><span>' + escapeHtml(r.retriever_backend || '—') + '</span></div>' +
+          '<div class="trace-kv"><span>rerank_mode</span><span>' + escapeHtml(r.rerank_mode || '—') + '</span></div>' +
+          '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_latency')) + '</span><span>' + escapeHtml(r.upstream_latency_ms != null ? String(r.upstream_latency_ms) + ' ms' : '—') + '</span></div>' +
+        '</div>' +
+      '</details>';
+
     el.innerHTML =
       renderMemoryConsoleCardHtml() +
-      '<div class="trace-box">' +
-        '<div class="ev-head"><span>Trace ID</span><span class="' + inspectedActorMeta.badgeClass + '">👤 ' + escapeHtml(inspectedActorMeta.displayName) + '</span></div>' +
-        '<div class="trace-id">' + escapeHtml(traceId || t('trace_none')) + '</div>' +
-        '<div class="trace-actions">' +
-          '<button id="btn-copy-trace" class="trace-action-btn copy-trace-btn" type="button"' + (traceId ? '' : ' disabled') + '>' + escapeHtml(t('copy_trace')) + '</button>' +
-          '<a class="trace-action-btn trace-console-link" href="' + getObservabilityConsoleUrl() + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(t('console_link')) + '</a>' +
-        '</div>' +
-        '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_actor')) + '</span><span>' + escapeHtml(inspectedActorMeta.actorId) + '</span></div>' +
-        '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_session')) + '</span><span>' + escapeHtml(inspectedSessionId) + '</span></div>' +
-        '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_memory')) + '</span><span>' + escapeHtml(t('trace_kv_memory_value', { n: memoryHitText })) + '</span></div>' +
-        '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_mode')) + '</span><span>' + escapeHtml((r.mode || '') + (r.fallback ? ' · fallback' : '')) + '</span></div>' +
-        '<div class="trace-kv" data-trace-kv="llm_model"><span>' + escapeHtml(t('trace_kv_llm_model')) + '</span><span>' + escapeHtml(r.llm_model || '—') + '</span></div>' +
-        '<div class="trace-kv" data-trace-kv="thinking_effort"><span>' + escapeHtml(t('trace_kv_thinking_effort')) + '</span><span>' + escapeHtml(r.reasoning_effort ? localizedEffortLabel(r.reasoning_effort) : '—') + '</span></div>' +
-        '<div class="trace-kv" data-trace-kv="reasoning_output"><span>' + escapeHtml(t('trace_kv_reasoning_output')) + '</span><span>' + escapeHtml(r.reasoning_chars != null ? t('trace_kv_reasoning_chars', { n: Math.max(0, Math.floor(Number(r.reasoning_chars) || 0)) }) : '—') + '</span></div>' +
-        '<div class="trace-kv"><span>retriever_backend</span><span>' + escapeHtml(r.retriever_backend || '—') + '</span></div>' +
-        '<div class="trace-kv"><span>rerank_mode</span><span>' + escapeHtml(r.rerank_mode || '—') + '</span></div>' +
-        '<div class="trace-kv"><span>' + escapeHtml(t('trace_kv_latency')) + '</span><span>' + escapeHtml(r.upstream_latency_ms != null ? String(r.upstream_latency_ms) + ' ms' : '—') + '</span></div>' +
-      '</div>' +
+      kpiRowHtml +
       renderFlowchartCardHtml(r) +
       '<div class="trace-box">' +
         '<div class="ev-head"><span>' + escapeHtml(t('waterfall_title')) + '</span>' +
@@ -7594,6 +8928,8 @@
         '</div>' +
         ganttHtml +
       '</div>' +
+      traceFooterBarHtml +
+      traceMetaDetailsHtml +
       (r.memory_note ? '<div class="mem-banner">🧠 ' + escapeHtml(r.memory_note) + '</div>' : '') +
       (r.fallback_reason ? '<div class="hint-line">' + escapeHtml(t('fallback_reason_label')) + escapeHtml(r.fallback_reason) + '</div>' : '');
 
@@ -7681,6 +9017,10 @@
     }
     updateHealthChips();
     updateModeButtons();
+    syncMemoryConsoleLinks();
+    if (state.inspectorTab === 'trace') {
+      renderInspector();
+    }
   }
 
   function setRuntimeMode(mode) {
@@ -7855,6 +9195,7 @@
         }
         updateActorButtons();
         renderMessages();
+        setInspectorOpen(true);
         renderInspector();
       } else {
         resolveTurnErrorInStore(state, targetActorId, started.loadingId, started.turn.seq, data, 'HTTP ' + res.status);
@@ -7891,7 +9232,7 @@
       clearChatBtn.addEventListener('click', clearActiveChat);
     }
 
-    document.querySelectorAll('#mode-toggle button').forEach(function (btn) {
+    document.querySelectorAll('.mode-toggle button').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setRuntimeMode(btn.getAttribute('data-mode'));
       });
@@ -7926,6 +9267,37 @@
         setInspectorTab(btn.getAttribute('data-tab'));
       });
     });
+
+    const inspectorToggleBtn = $('btn-inspector-toggle');
+    if (inspectorToggleBtn) {
+      inspectorToggleBtn.addEventListener('click', function () {
+        toggleInspectorOpen();
+      });
+    }
+
+    const inspectorWideBtn = $('btn-inspector-wide');
+    if (inspectorWideBtn) {
+      inspectorWideBtn.addEventListener('click', function () {
+        toggleInspectorWide();
+      });
+    }
+
+    const inspectorCloseBtn = $('btn-inspector-close');
+    if (inspectorCloseBtn) {
+      inspectorCloseBtn.addEventListener('click', function () {
+        setInspectorOpen(false);
+      });
+    }
+
+    const inspectorBackdrop = $('inspector-backdrop');
+    if (inspectorBackdrop) {
+      inspectorBackdrop.addEventListener('click', function () {
+        setInspectorOpen(false);
+      });
+    }
+
+    initInspectorResizer();
+    initSidebarResizer();
 
     document.querySelectorAll('#lang-toggle .lang-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -7971,14 +9343,207 @@
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
         const m = $('flowchart-modal');
-        if (m && !m.hidden) closeFlowchartModal();
+        if (m && !m.hidden) {
+          closeFlowchartModal();
+          return;
+        }
+        if (state.inspectorOpen && typeof window !== 'undefined' &&
+            window.matchMedia && window.matchMedia('(max-width: 960px)').matches) {
+          setInspectorOpen(false);
+        }
       }
     });
   }
 
+  function initInspectorResizer() {
+    const resizer = $('inspector-resizer');
+    if (!resizer) return;
+    let dragging = false;
+    let startX = 0;
+    let startWidth = INSPECTOR_DEFAULT_WIDTH;
+
+    function finishDrag() {
+      if (!dragging) return;
+      dragging = false;
+      const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+      if (shell && shell.classList) {
+        shell.classList.remove('is-resizing');
+        shell.classList.remove('is-resizing-inspector');
+      }
+      saveInspectorWidth(state.inspectorWidth);
+    }
+
+    resizer.addEventListener('pointerdown', function (ev) {
+      if (ev && ev.button != null && ev.button !== 0) return;
+      if (ev && ev.preventDefault) ev.preventDefault();
+      dragging = true;
+      startX = Number(ev && ev.clientX) || 0;
+      startWidth = Number(state.inspectorWidth) || INSPECTOR_DEFAULT_WIDTH;
+      const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+      if (shell && shell.classList) {
+        shell.classList.add('is-resizing');
+        shell.classList.add('is-resizing-inspector');
+      }
+      if (resizer.setPointerCapture && ev && ev.pointerId != null) {
+        try { resizer.setPointerCapture(ev.pointerId); } catch (_err) { /* noop */ }
+      }
+    });
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        const clientX = Number(ev && ev.clientX);
+        if (!Number.isFinite(clientX)) return;
+        const delta = startX - clientX;
+        applyInspectorWidth(startWidth + delta, { persist: false });
+      });
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+      window.addEventListener('resize', function () {
+        if (state.inspectorOpen) {
+          applyInspectorWidth(state.inspectorWidth, { persist: false });
+        }
+      });
+    }
+
+    resizer.addEventListener('keydown', function (ev) {
+      if (!ev) return;
+      if (ev.key === 'ArrowLeft') {
+        if (ev.preventDefault) ev.preventDefault();
+        applyInspectorWidth(state.inspectorWidth + 24, { persist: true });
+      } else if (ev.key === 'ArrowRight') {
+        if (ev.preventDefault) ev.preventDefault();
+        applyInspectorWidth(state.inspectorWidth - 24, { persist: true });
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        if (ev.preventDefault) ev.preventDefault();
+        toggleInspectorWide();
+      }
+    });
+  }
+
+  function initSidebarResizer() {
+    const resizer = $('sidebar-resizer');
+    if (!resizer) return;
+    let dragging = false;
+    let startX = 0;
+    let startWidth = SIDEBAR_DEFAULT_WIDTH;
+
+    function finishDrag() {
+      if (!dragging) return;
+      dragging = false;
+      const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+      if (shell && shell.classList) {
+        shell.classList.remove('is-resizing');
+        shell.classList.remove('is-resizing-sidebar');
+      }
+      saveSidebarWidth(state.sidebarWidth);
+    }
+
+    resizer.addEventListener('pointerdown', function (ev) {
+      if (ev && ev.button != null && ev.button !== 0) return;
+      if (ev && ev.preventDefault) ev.preventDefault();
+      dragging = true;
+      startX = Number(ev && ev.clientX) || 0;
+      startWidth = Number(state.sidebarWidth) || SIDEBAR_DEFAULT_WIDTH;
+      const shell = $('app-shell') || (document.querySelector ? document.querySelector('.app-shell') : null);
+      if (shell && shell.classList) {
+        shell.classList.add('is-resizing');
+        shell.classList.add('is-resizing-sidebar');
+      }
+      if (resizer.setPointerCapture && ev && ev.pointerId != null) {
+        try { resizer.setPointerCapture(ev.pointerId); } catch (_err) { /* noop */ }
+      }
+    });
+
+    resizer.addEventListener('dblclick', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      resetSidebarWidth();
+    });
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pointermove', function (ev) {
+        if (!dragging) return;
+        const clientX = Number(ev && ev.clientX);
+        if (!Number.isFinite(clientX)) return;
+        const delta = clientX - startX;
+        applySidebarWidth(startWidth + delta, { persist: false });
+      });
+      window.addEventListener('pointerup', finishDrag);
+      window.addEventListener('pointercancel', finishDrag);
+      window.addEventListener('resize', function () {
+        const panel = $('sidebar');
+        if (panel && !panel.hidden) {
+          applySidebarWidth(state.sidebarWidth, { persist: false });
+        }
+      });
+    }
+
+    resizer.addEventListener('keydown', function (ev) {
+      if (!ev) return;
+      if (ev.key === 'ArrowRight') {
+        if (ev.preventDefault) ev.preventDefault();
+        applySidebarWidth(state.sidebarWidth + 24, { persist: true });
+      } else if (ev.key === 'ArrowLeft') {
+        if (ev.preventDefault) ev.preventDefault();
+        applySidebarWidth(state.sidebarWidth - 24, { persist: true });
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        if (ev.preventDefault) ev.preventDefault();
+        resetSidebarWidth();
+      }
+    });
+  }
+
+  function syncSidebar() {
+    const panel = $('sidebar');
+    const toggle = $('sidebar-toggle');
+    if (panel && toggle) {
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      toggle.textContent = t(panel.hidden ? 'sidebar_open' : 'sidebar_close');
+    }
+    const resizer = $('sidebar-resizer');
+    if (resizer) {
+      resizer.setAttribute('aria-label', t('sidebar_resizer_aria'));
+      resizer.setAttribute('title', t('sidebar_resizer_title'));
+      resizer.setAttribute('aria-valuemin', String(SIDEBAR_MIN_WIDTH));
+      resizer.setAttribute('aria-valuemax', String(getSidebarMaxWidth()));
+      resizer.setAttribute('aria-valuenow', String(state.sidebarWidth));
+    }
+    syncComposerLayoutMode();
+  }
+
   function init() {
+    const settings = $('demo-settings');
+    settings.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      const details = $('connection-details');
+      const target = details.open ? details : settings;
+      target.open = false;
+      target.querySelector('summary').focus();
+    });
+    settings.addEventListener('toggle', function () {
+      if (!settings.open) $('connection-details').open = false;
+    });
+    $('sidebar-toggle').addEventListener('click', function () {
+      const panel = $('sidebar');
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden && window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
+        window.scrollTo(0, 0);
+      }
+      if (!panel.hidden) {
+        applySidebarWidth(state.sidebarWidth, { persist: false });
+      }
+      syncSidebar();
+      if (state.inspectorOpen) {
+        applyInspectorWidth(state.inspectorWidth, { persist: false });
+      }
+    });
     state.llmModel = resolveInitialLlmModel(readStoredLlmModel());
     state.reasoningEffort = resolveInitialReasoningEffort(readStoredReasoningEffort());
+    state.sidebarWidth = clampSidebarWidth(readStoredSidebarWidth());
+    state.inspectorWidth = clampInspectorWidth(readStoredInspectorWidth());
+    state.inspectorOpen = false;
+    applySidebarWidth(state.sidebarWidth, { persist: false });
+    applyInspectorWidth(state.inspectorWidth, { persist: false });
     setLanguage(resolveInitialLanguage(
       typeof window !== 'undefined' && window.location ? window.location.search : '',
       readStoredLanguage()
@@ -7986,6 +9551,7 @@
     updateLlmControls();
     bindEvents();
     setInspectorTab('ev');
+    syncInspectorUi();
     loadHealth();
   }
 
@@ -7999,6 +9565,10 @@
       getEvaluationConsoleUrl: getEvaluationConsoleUrl,
       getKnowledgeBaseConsoleUrl: getKnowledgeBaseConsoleUrl,
       getMemoryConsoleUrl: getMemoryConsoleUrl,
+      resolveMemorySpaceId: resolveMemorySpaceId,
+      resolveAgentartsRegion: resolveAgentartsRegion,
+      syncMemoryConsoleLinks: syncMemoryConsoleLinks,
+      loadHealth: loadHealth,
       renderKbConsoleCardHtml: renderKbConsoleCardHtml,
       renderMemoryConsoleCardHtml: renderMemoryConsoleCardHtml,
       EVALUATION_DATA: EVALUATION_DATA,
@@ -8013,6 +9583,16 @@
       LANG_STORAGE_KEY: LANG_STORAGE_KEY,
       LLM_MODEL_STORAGE_KEY: LLM_MODEL_STORAGE_KEY,
       REASONING_EFFORT_STORAGE_KEY: REASONING_EFFORT_STORAGE_KEY,
+      INSPECTOR_WIDTH_STORAGE_KEY: INSPECTOR_WIDTH_STORAGE_KEY,
+      INSPECTOR_MIN_WIDTH: INSPECTOR_MIN_WIDTH,
+      INSPECTOR_MAX_WIDTH: INSPECTOR_MAX_WIDTH,
+      INSPECTOR_DEFAULT_WIDTH: INSPECTOR_DEFAULT_WIDTH,
+      INSPECTOR_WIDE_WIDTH: INSPECTOR_WIDE_WIDTH,
+      SIDEBAR_WIDTH_STORAGE_KEY: SIDEBAR_WIDTH_STORAGE_KEY,
+      SIDEBAR_MIN_WIDTH: SIDEBAR_MIN_WIDTH,
+      SIDEBAR_MAX_WIDTH: SIDEBAR_MAX_WIDTH,
+      SIDEBAR_DEFAULT_WIDTH: SIDEBAR_DEFAULT_WIDTH,
+      MIN_CHAT_PANE_WIDTH: MIN_CHAT_PANE_WIDTH,
       ALLOWED_LLM_MODELS: ALLOWED_LLM_MODELS,
       DEFAULT_LLM_MODEL: DEFAULT_LLM_MODEL,
       ALLOWED_REASONING_EFFORTS: ALLOWED_REASONING_EFFORTS,
@@ -8062,7 +9642,20 @@
       updateLoadingCards: updateLoadingCards,
       renderMessages: renderMessages,
       renderInspector: renderInspector,
+      renderInspectorEmptyGuideHtml: renderInspectorEmptyGuideHtml,
       setInspectorTab: setInspectorTab,
+      setInspectorOpen: setInspectorOpen,
+      toggleInspectorOpen: toggleInspectorOpen,
+      toggleInspectorWide: toggleInspectorWide,
+      applyInspectorWidth: applyInspectorWidth,
+      clampInspectorWidth: clampInspectorWidth,
+      getInspectorMaxWidth: getInspectorMaxWidth,
+      applySidebarWidth: applySidebarWidth,
+      clampSidebarWidth: clampSidebarWidth,
+      getSidebarMaxWidth: getSidebarMaxWidth,
+      resetSidebarWidth: resetSidebarWidth,
+      syncInspectorUi: syncInspectorUi,
+      syncComposerLayoutMode: syncComposerLayoutMode,
       renderEvaluationRadarSvg: renderEvaluationRadarSvg,
       renderEvaluationPanelHtml: renderEvaluationPanelHtml,
       renderSidebarLists: renderSidebarLists,
@@ -8076,6 +9669,7 @@
       resolvePaperMeta: resolvePaperMeta,
       extractQueryKeywords: extractQueryKeywords,
       highlightQueryTerms: highlightQueryTerms,
+      renderExcerptHtml: renderExcerptHtml,
       resolveExcerptSlices: resolveExcerptSlices,
       isCitationExpanded: isCitationExpanded,
       setCitationExpanded: setCitationExpanded,

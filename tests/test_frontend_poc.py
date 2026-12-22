@@ -119,6 +119,9 @@ def clean_bff_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
         "PORT",
         "DEMO_ACCESS_PASSWORD",
         "DEMO_ACCESS_USERNAME",
+        "AGENTARTS_MEMORY_SPACE_ID",
+        "AGENTARTS_REGION",
+        "AGENTARTS_MEMORY_REGION",
     ):
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
@@ -2351,6 +2354,19 @@ def test_index_html_ships_language_toggle_i18n_dict_and_default_english(
     assert 'id="btn-lang-en"' in html and 'id="btn-lang-zh"' in html
     assert 'data-lang="en"' in html and 'data-lang="zh"' in html
     assert ">EN</button>" in html and ">中文</button>" in html
+    header = html.split('<div class="chat-topbar">', 1)[1].split(
+        '<div class="chat-session-bar">', 1
+    )[0]
+    settings = html.split('id="send-btn"', 1)[1].split('</main>', 1)[0]
+    assert 'id="lang-toggle"' in header
+    assert '<details id="demo-settings">' in settings
+    assert '<details id="connection-details">' in settings
+    for control in ("model-toggle", "effort-toggle", "settings-mode-toggle"):
+        assert control in settings.split('id="connection-details"', 1)[0]
+        assert control not in header
+    for chip in ("chip-backend", "chip-health", "chip-runtime", "chip-key"):
+        assert chip in settings.split('id="connection-details"', 1)[1]
+        assert chip not in header
     assert 'class="topbar-right"' in html
     # Central I18N dictionary + t() helper + storage key
     assert "const LANG_STORAGE_KEY = 'agentarts_rag_lang';" in html
@@ -2621,7 +2637,8 @@ process.stdout.write(JSON.stringify({
     assert "Paper" in out["enEv"] or "RAG" in out["enEv"]
     assert not CJK_RE.search(out["enTrace"])
     for marker in (
-        "Copy Trace ID",
+        'id="btn-copy-trace"',
+        "Observability ↗",
         "LangGraph 7-Node Execution Flowchart",
         "LangGraph Node Waterfall Gantt",
         "Memory hits (memory_hits)",
@@ -2630,7 +2647,7 @@ process.stdout.write(JSON.stringify({
     assert CJK_RE.search(out["zhMessages"])
     assert "跨会话记忆已生效" in out["zhMessages"]
     assert "Cross-Session Memory Applied" not in out["zhMessages"]
-    assert "复制 Trace ID" in out["zhTrace"]
+    assert "观测台 ↗" in out["zhTrace"]
     assert "LangGraph 7 节点执行流程图" in out["zhTrace"]
     assert "以 Alex (researcher_alex) 身份" in out["zhPlaceholder"]
     assert "＋ 为 Alex 开新会话" in out["zhNewChat"]
@@ -3245,7 +3262,8 @@ process.stdout.write(JSON.stringify({
     assert "2 citations" in suff_ev
     suff_trace = out["liveSufficientTrace"]
     for marker in (
-        "Copy Trace ID",
+        'id="btn-copy-trace"',
+        "Observability ↗",
         "3f6a1d9b7c2e4a10b8d5c6e7f9012a3b",
         "agentarts_kb",
         "agentarts_builtin",
@@ -3284,7 +3302,8 @@ process.stdout.write(JSON.stringify({
     # 504 shows the server message, not the client-side abort wording
     assert "Request timed out (130 s)" not in err_msgs
     err_insp = out["liveErrorInspector"]
-    assert "No citations or trace data yet" in err_insp
+    assert 'data-inspector-empty-guide="true"' in err_insp
+    assert "Paper Citation Evidence" in err_insp
 
     # Live fallback to offline demo in English
     fb_msgs = out["liveFallbackMessages"]
@@ -3373,12 +3392,17 @@ function bootPage(options) {
   const storageMap = Object.assign({}, opts.storage || {});
   const selectorNodes = Object.assign({}, opts.selectorNodes || {});
   const docListeners = {};
-  const healthPayload = {
-    resolved_mode: 'mock',
-    runtime_url: { configured: false },
-    runtime_api_key_configured: false,
-    demo_mock_fallback: false
-  };
+  const healthPayload = Object.assign(
+    {
+      resolved_mode: 'mock',
+      runtime_url: { configured: false },
+      runtime_api_key_configured: false,
+      demo_mock_fallback: false,
+      memory_space_id: '',
+      agentarts_region: 'cn-southwest-2'
+    },
+    opts.health || {}
+  );
 
   function getEl(id) {
     if (!els[id]) els[id] = makeNode('div', { id: id });
@@ -4294,11 +4318,13 @@ def test_frontend_js_mode_switch_and_modal_close_paths() -> None:
     out = _run_node_harness(r"""
 (async function () {
   const tracker = makeChatRequestTracker();
+  const settingsLive = makeNode('button', { 'data-mode': 'live' });
+  const settingsMock = makeNode('button', { 'data-mode': 'mock' });
   const liveBtn = makeNode('button', { 'data-mode': 'live' });
   const mockBtn = makeNode('button', { 'data-mode': 'mock' });
   const page = bootPage({
     fetch: tracker.fetch,
-    selectorNodes: { '#mode-toggle button': [liveBtn, mockBtn] }
+    selectorNodes: { '.mode-toggle button': [liveBtn, mockBtn, settingsLive, settingsMock] }
   });
   const ui = page.ui;
   const state = ui.state;
@@ -4329,7 +4355,9 @@ def test_frontend_js_mode_switch_and_modal_close_paths() -> None:
   });
   await livePromise;
 
-  mockBtn.dispatch('click', {});
+  if (settingsLive.getAttribute('aria-pressed') !== 'true') throw Error('live sync');
+  settingsMock.dispatch('click', {});
+  if (mockBtn.getAttribute('aria-pressed') !== 'true') throw Error('mock sync');
   const mockState = {
     mode: state.mode,
     chip: page.els['chip-backend'].textContent,
@@ -4384,7 +4412,7 @@ def test_frontend_js_mode_switch_and_modal_close_paths() -> None:
     assert "blue" in out["liveState"]["chipClass"]
     assert out["liveBody"]["mode"] == "live"
     assert out["mockState"]["mode"] == "mock"
-    assert "Offline Mock" in out["mockState"]["chip"]
+    assert "Offline Demo" in out["mockState"]["chip"]
     assert not CJK_RE.search(out["mockState"]["chip"])
     assert "orange" in out["mockState"]["chipClass"]
     assert out["mockBody"]["mode"] == "mock"
@@ -4805,7 +4833,8 @@ def test_frontend_js_three_tabs_evaluation_radar_i18n_and_clear_resilience() -> 
         'viewBox="0 0 340 248"',
         f'href="{EVALUATION_CONSOLE_URL}"',
         'target="_blank" rel="noopener noreferrer"',
-        "Open AgentArts Evaluation ↗",
+        "Huawei Cloud Eval · ai-papers-rag-eval-12",
+        "Console ↗",
         "AgentArts Console → Evaluation → Evaluation Tasks → Report",
         "0.83",
         "11/12 succeeded",
@@ -4857,7 +4886,8 @@ def test_frontend_js_three_tabs_evaluation_radar_i18n_and_clear_resilience() -> 
     assert f'href="{EVALUATION_CONSOLE_URL_ZH}"' in eval_zh
     assert f'href="{EVALUATION_CONSOLE_URL}"' not in eval_zh
     for zh_marker in (
-        "打开华为云评估中心 ↗",
+        "华为云评估中心 · ai-papers-rag-eval-12",
+        "控制台 ↗",
         "AgentArts 控制台 → 评估 → 评估任务 → 评估报告",
         "正确性",
         "答案相关性",
@@ -4884,7 +4914,7 @@ def test_frontend_js_three_tabs_evaluation_radar_i18n_and_clear_resilience() -> 
     assert 'data-eval-radar="true"' in single_clear["evalHtml"]
     assert EVALUATION_CONSOLE_URL in single_clear["evalHtml"]
     assert "0.83" in single_clear["evalHtml"]
-    assert "No citations or trace data yet" in out["evAfterSingleClear"]
+    assert 'data-inspector-empty-guide="true"' in out["evAfterSingleClear"]
     assert "No question asked yet" in out["traceAfterSingleClear"]
 
     both_clear = out["afterBothClear"]
@@ -4893,7 +4923,7 @@ def test_frontend_js_three_tabs_evaluation_radar_i18n_and_clear_resilience() -> 
     assert both_clear["alexTurns"] == 0 and both_clear["samTurns"] == 0
     assert 'data-eval-radar="true"' in both_clear["evalHtml"]
     assert EVALUATION_CONSOLE_URL in both_clear["evalHtml"]
-    assert "No citations or trace data yet" in out["evAfterBothClear"]
+    assert 'data-inspector-empty-guide="true"' in out["evAfterBothClear"]
 
 
 def test_bff_live_proxy_llm_model_reasoning_effort_forwarding_and_validation(
@@ -6221,10 +6251,12 @@ def test_frontend_js_explainable_evidence_cards_rendering_and_interactivity() ->
     assert ">云端知识库<" in zh_html
     assert "1706.03762_attention_is_all_you_need.pdf" in en_col
 
-    # Snippet shown by default; full text shown on expand; XSS escaped!
-    assert "Expand full slice (" in en_col
-    assert "enables full parallelization" not in en_col
-    assert "Collapse" in en_exp
+    # Core 3-line snippet shown by default; full text & metadata collapsed in <details>; XSS safe!
+    assert "Full excerpt (" in en_col
+    first_card = en_col.split('<div class="ev-card ')[1]
+    before_details, _, inside_details = first_card.partition("<details ")
+    assert "enables full parallelization" not in before_details
+    assert "enables full parallelization" in inside_details
     assert "enables full parallelization" in en_exp
     assert "<script" not in en_exp.lower()
     assert "&lt;script&gt;" in en_exp
@@ -6240,16 +6272,14 @@ def test_frontend_js_explainable_evidence_cards_rendering_and_interactivity() ->
     assert "javascript:alert" not in en_col
 
     # Collapsible Technical Metadata: closed by default, chunk_id NOT in main card body!
-    first_card = en_col.split('<div class="ev-card ')[1]
-    before_details, _, inside_details = first_card.partition("<details ")
     assert "transformer_2017_kb_01" not in before_details
     assert "transformer_2017" not in before_details
     assert "0.95703125" not in before_details
-    assert 'data-ev-tech="true" data-index="0">' in first_card  # no `open` attr
+    assert 'data-ev-details="true" data-ev-tech="true" data-index="0">' in first_card
     assert "transformer_2017_kb_01" in inside_details
     assert "0.95703125" in inside_details
     assert "agentarts_kb" in inside_details
-    assert 'data-ev-tech="true" data-index="0" open>' in en_exp
+    assert 'data-ev-details="true" data-ev-tech="true" data-index="0" open>' in en_exp
 
     # Legacy citation graceful degradation (no evidence_reason, no text -> gentle hint)
     assert 'data-evidence-gate="true"' not in legacy_html
@@ -6488,7 +6518,7 @@ def test_mock_mode_enriched_citations_evidence_reason_and_bilingual_zero_cjk(
         assert not CJK_RE.search(ev_html), f"act{idx + 1} EN citations leaked CJK"
         assert 'data-evidence-gate="true"' in ev_html
         assert "arXiv Paper ↗" in ev_html
-        assert "Technical Metadata ▾" in ev_html
+        assert "Full excerpt" in ev_html
 
 
 def test_frontend_js_cite_click_auto_expands_and_smooth_scrolls() -> None:
@@ -6595,7 +6625,7 @@ def test_frontend_js_cite_click_auto_expands_and_smooth_scrolls() -> None:
     assert out["inspectorTab"] == "ev"
     assert out["scrollCalls"] == [{"behavior": "smooth", "block": "nearest"}]
     assert "explicit provenance" in out["inspectorHtml"]
-    assert "Collapse" in out["inspectorHtml"]
+    assert 'data-ev-details="true" data-ev-tech="true" data-index="1" open>' in out["inspectorHtml"]
 
 
 def test_frontend_js_unique_rank_citation_parsing_and_1to1_matching() -> None:
@@ -7096,19 +7126,21 @@ def test_frontend_js_kb_console_link_and_unnormalized_raw_score_rendering() -> N
     assert out["dictParity"] is True
     assert out["enCjkKeys"] == []
 
-    # Empty & populated states both render #btn-kb-console with synced locale & zero CJK in EN
+    # Empty & populated states both render #btn-kb-console single-line strip with synced locale
     for html in (out["emptyEnHtml"], out["populatedEnHtml"]):
         assert not CJK_RE.search(html)
         assert 'id="btn-kb-console"' in html
         assert f'href="{expected_en_url}"' in html
         assert 'target="_blank" rel="noopener noreferrer"' in html
-        assert "Open AgentArts Knowledge Base ↗" in html
+        assert "Huawei Cloud KB · ai-papers-kb" in html
+        assert ">Console ↗</a>" in html
         assert "Hosting &amp; Runtime → Knowledge Base (ai-papers-kb)" in html
 
     for html in (out["emptyZhHtml"], out["populatedZhHtml"]):
         assert 'id="btn-kb-console"' in html
         assert f'href="{expected_zh_url}"' in html
-        assert "打开华为云知识库 ↗" in html
+        assert "华为云知识库 · ai-papers-kb" in html
+        assert ">控制台 ↗</a>" in html
         assert "AgentArts 控制台 → 托管与运行 → 知识库 (ai-papers-kb)" in html
 
     # Raw coarse score > 1.0 (114.66601) renders Raw 114.7 / 粗排 114.7 and NEVER 100.0%
@@ -7143,6 +7175,10 @@ def test_frontend_html_has_sidebar_memory_console_link_and_flex_guard() -> None:
     assert "flex-shrink: 0;" in html
     assert ".memory-console-card" in html
     assert ".mem-console-inline-link" in html
+    assert "#/home/memory/detail?id=" in html
+    assert "&tab=search" in html
+    assert "memory_space_id" in html
+    assert not re.search(r"#/home/memory/detail\?id=[0-9a-f-]{8,}", html, re.IGNORECASE)
 
 
 def test_frontend_js_memory_console_entries_bilingual_and_isolation() -> None:
@@ -7332,13 +7368,14 @@ def test_frontend_js_memory_console_entries_bilingual_and_isolation() -> None:
     assert out["dictParity"] is True
     assert out["enCjkKeys"] == []
 
-    # 1. Memory & Trace top card: rendered in BOTH empty and populated states, at the very top
+    # 1. Memory & Trace top single-line strip: rendered in BOTH empty and populated states
     for html in (out["emptyTraceEnHtml"], out["populatedTraceEnHtml"]):
         assert not CJK_RE.search(html)
         assert 'id="btn-memory-console"' in html
         assert f'href="{expected_en_url}"' in html
         assert 'target="_blank" rel="noopener noreferrer"' in html
-        assert "Open AgentArts Memory ↗" in html
+        assert "Huawei Cloud Memory · rag-demo" in html
+        assert ">Console ↗</a>" in html
         assert "AgentArts Console → Hosting &amp; Runtime → Memory (rag-demo)" in html
 
     assert out["emptyTraceEnHtml"].index('id="btn-memory-console"') < out[
@@ -7352,7 +7389,8 @@ def test_frontend_js_memory_console_entries_bilingual_and_isolation() -> None:
         assert 'id="btn-memory-console"' in html
         assert f'href="{expected_zh_url}"' in html
         assert 'target="_blank" rel="noopener noreferrer"' in html
-        assert "打开华为云记忆库 ↗" in html
+        assert "华为云记忆库 · rag-demo" in html
+        assert ">控制台 ↗</a>" in html
         assert "AgentArts 控制台 → 托管与运行 → 记忆库 (rag-demo)" in html
 
     # 2a. Left sidebar #link-sidebar-memory-console synced across EN/ZH with 0 CJK in EN
@@ -7390,6 +7428,815 @@ def test_frontend_js_memory_console_entries_bilingual_and_isolation() -> None:
     # Event safety: clicking banner link stops propagation and does not change active turn
     assert out["linkStopped"] is True
     assert out["activeAfterClick"] == out["activeBeforeClick"]
+
+
+def test_healthz_reports_memory_space_id_and_region_from_env(
+    clean_bff_env: pytest.MonkeyPatch,
+) -> None:
+    """`/healthz` exposes optional memory_space_id & agentarts_region without hardcoding."""
+    fake_space_id = "11111111-2222-3333-4444-555555555555"
+    with run_bff() as base:
+        with httpx.Client(base_url=base, trust_env=False, timeout=10) as client:
+            unconfigured = client.get("/healthz").json()
+            assert unconfigured["memory_space_id"] == ""
+            assert unconfigured["agentarts_region"] == "cn-southwest-2"
+
+            clean_bff_env.setenv("AGENTARTS_MEMORY_SPACE_ID", f"  {fake_space_id}  ")
+            clean_bff_env.setenv("AGENTARTS_MEMORY_REGION", "cn-north-4")
+            with_mem_region = client.get("/healthz").json()
+            assert with_mem_region["memory_space_id"] == fake_space_id
+            assert with_mem_region["agentarts_region"] == "cn-north-4"
+
+            clean_bff_env.setenv("AGENTARTS_REGION", "ap-southeast-3")
+            with_explicit_region = client.get("/healthz").json()
+            assert with_explicit_region["memory_space_id"] == fake_space_id
+            assert with_explicit_region["agentarts_region"] == "ap-southeast-3"
+
+    server_src = (FRONTEND_DIR / "server.py").read_text(encoding="utf-8")
+    assert not re.search(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+        server_src,
+        re.IGNORECASE,
+    )
+
+
+def test_frontend_js_memory_console_deep_link_from_healthz_and_fallback() -> None:
+    """Memory console links deep-link to detail?id=...&tab=search when /healthz provides space ID,
+    sync dynamically on EN/ZH toggle, and fall back to #/home/memory/list when unset or invalid."""
+    fake_space_id = "11111111-2222-3333-4444-555555555555"
+    out = _run_node_harness(
+        rf"""
+(async function () {{
+  const fakeSpaceId = '{fake_space_id}';
+  const page = bootPage({{
+    health: {{
+      resolved_mode: 'live',
+      runtime_url: {{
+        configured: true, scheme: 'https', host: 'example.com', path: '/invocations'
+      }},
+      runtime_api_key_configured: true,
+      memory_space_id: fakeSpaceId,
+      agentarts_region: 'cn-southwest-2'
+    }}
+  }});
+  const ui = page.ui;
+  const state = ui.state;
+  await sleep(0);
+
+  // Immediately after loadHealth() resolves (before any manual language switch),
+  // sidebar link is already upgraded from list to detail+tab=search.
+  const sidebarAfterBootHref = page.els['link-sidebar-memory-console'].getAttribute('href');
+
+  const alexResp = {{
+    ok: true,
+    answer: 'One-line conclusion: RAG adds fresh facts [RAG, p.10 #1].',
+    evidence_status: 'sufficient',
+    actor_id: 'researcher_alex',
+    session_id: state.sessionsByActor.researcher_alex.sessionId,
+    trace_id: '1234567890abcdef1234567890abcdef',
+    memory_hits: 3,
+    mode: 'live',
+    citations: [
+      {{
+        chunk_id: 'rag_p10',
+        doc_id: 'rag_2020',
+        paper_short: 'RAG',
+        page: 10,
+        citation: '[RAG, p.10 #1]',
+        rank: 1,
+        score: 0.92,
+        has_explicit_page: true,
+        used_in_answer: true,
+        mention_count: 1,
+        text: 'RAG non-parametric memory.'
+      }}
+    ]
+  }};
+  const sAlex = ui.appendTurnStartInStore(state, 'researcher_alex', 'Compare RAG and LoRA', 'live');
+  ui.resolveTurnSuccessInStore(state, 'researcher_alex', sAlex.loadingId, sAlex.turn.seq, alexResp);
+
+  ui.selectActor('researcher_alex');
+  ui.setViewMode('single');
+  ui.setLanguage('en');
+  ui.setInspectorTab('trace');
+  const enTraceHtml = page.els['inspector-body'].innerHTML;
+  const enSingleMsgsHtml = page.els['messages'].innerHTML;
+  const enSidebarHref = page.els['link-sidebar-memory-console'].getAttribute('href');
+
+  ui.setLanguage('zh');
+  const zhTraceHtml = page.els['inspector-body'].innerHTML;
+  const zhSingleMsgsHtml = page.els['messages'].innerHTML;
+  const zhSidebarHref = page.els['link-sidebar-memory-console'].getAttribute('href');
+
+  ui.setViewMode('compare');
+  const zhCompareMsgsHtml = page.els['messages'].innerHTML;
+  ui.setLanguage('en');
+  const enCompareMsgsHtml = page.els['messages'].innerHTML;
+
+  // Custom region support
+  const customRegionEn = ui.getMemoryConsoleUrl('en', {{ region: 'cn-north-4' }});
+  const customRegionZh = ui.getMemoryConsoleUrl('zh', {{ region: 'cn-north-4' }});
+
+  // Fallback when /healthz has empty or unsafe memory_space_id
+  const emptyPage = bootPage({{
+    health: {{ memory_space_id: '', agentarts_region: 'cn-southwest-2' }}
+  }});
+  await sleep(0);
+  const emptyFallbackEn = emptyPage.ui.getMemoryConsoleUrl('en');
+  const emptyFallbackZh = emptyPage.ui.getMemoryConsoleUrl('zh');
+  const emptySidebarHref = emptyPage.els['link-sidebar-memory-console'].getAttribute('href');
+
+  const unsafePage = bootPage({{
+    health: {{ memory_space_id: 'bad/id?x="1"', agentarts_region: 'bad/region' }}
+  }});
+  await sleep(0);
+  const unsafeFallbackEn = unsafePage.ui.getMemoryConsoleUrl('en');
+
+  process.stdout.write(JSON.stringify({{
+    sidebarAfterBootHref: sidebarAfterBootHref,
+    enSidebarHref: enSidebarHref,
+    zhSidebarHref: zhSidebarHref,
+    enTraceHtml: enTraceHtml,
+    zhTraceHtml: zhTraceHtml,
+    enSingleMsgsHtml: enSingleMsgsHtml,
+    zhSingleMsgsHtml: zhSingleMsgsHtml,
+    enCompareMsgsHtml: enCompareMsgsHtml,
+    zhCompareMsgsHtml: zhCompareMsgsHtml,
+    customRegionEn: customRegionEn,
+    customRegionZh: customRegionZh,
+    emptyFallbackEn: emptyFallbackEn,
+    emptyFallbackZh: emptyFallbackZh,
+    emptySidebarHref: emptySidebarHref,
+    unsafeFallbackEn: unsafeFallbackEn
+  }}));
+}})().catch(function (err) {{
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+}});
+"""
+    )
+
+    expected_detail_en = (
+        "https://console.huaweicloud.com/agentarts/"
+        f"?region=cn-southwest-2&locale=en-us#/home/memory/detail?id={fake_space_id}&tab=search"
+    )
+    expected_detail_zh = (
+        "https://console.huaweicloud.com/agentarts/"
+        f"?region=cn-southwest-2&locale=zh-cn#/home/memory/detail?id={fake_space_id}&tab=search"
+    )
+    expected_list_en = (
+        "https://console.huaweicloud.com/agentarts/"
+        "?region=cn-southwest-2&locale=en-us#/home/memory/list"
+    )
+    expected_list_zh = (
+        "https://console.huaweicloud.com/agentarts/"
+        "?region=cn-southwest-2&locale=zh-cn#/home/memory/list"
+    )
+
+    assert out["sidebarAfterBootHref"] == expected_detail_en
+    assert out["enSidebarHref"] == expected_detail_en
+    assert out["zhSidebarHref"] == expected_detail_zh
+
+    assert f'id="btn-memory-console" class="memory-console-btn" href="{expected_detail_en}"' in (
+        out["enTraceHtml"]
+    )
+    assert f'id="btn-memory-console" class="memory-console-btn" href="{expected_detail_zh}"' in (
+        out["zhTraceHtml"]
+    )
+
+    for html in (out["enSingleMsgsHtml"], out["enCompareMsgsHtml"]):
+        assert f'href="{expected_detail_en}"' in html
+        assert "#/home/memory/list" not in html
+
+    for html in (out["zhSingleMsgsHtml"], out["zhCompareMsgsHtml"]):
+        assert f'href="{expected_detail_zh}"' in html
+        assert "#/home/memory/list" not in html
+
+    assert out["customRegionEn"] == (
+        "https://console.huaweicloud.com/agentarts/"
+        f"?region=cn-north-4&locale=en-us#/home/memory/detail?id={fake_space_id}&tab=search"
+    )
+    assert out["customRegionZh"] == (
+        "https://console.huaweicloud.com/agentarts/"
+        f"?region=cn-north-4&locale=zh-cn#/home/memory/detail?id={fake_space_id}&tab=search"
+    )
+
+    assert out["emptyFallbackEn"] == expected_list_en
+    assert out["emptyFallbackZh"] == expected_list_zh
+    assert out["emptySidebarHref"] == expected_list_en
+    assert out["unsafeFallbackEn"] == expected_list_en
+
+
+def test_index_html_scheme_a_inspector_controls_responsive_and_zero_hardcoded_space_id() -> None:
+    """Scheme A static contract: default collapsed drawer, resizer, wide/close, segmented pills."""
+    html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    for marker in (
+        'id="btn-inspector-toggle"',
+        'aria-controls="inspector"',
+        'aria-expanded="false"',
+        'id="inspector-toggle-label"',
+        'id="inspector-toggle-badge"',
+        '<aside class="inspector" id="inspector" hidden>',
+        'id="inspector-resizer"',
+        'role="separator"',
+        'aria-orientation="vertical"',
+        'id="btn-inspector-wide"',
+        'id="btn-inspector-close"',
+        'id="inspector-backdrop"',
+        ".inspector-resizer",
+        "cursor: col-resize;",
+        ".ev-quote-clamp",
+        "-webkit-line-clamp: 3;",
+        ".trace-kpi-grid",
+        ".trace-footer-bar",
+        ".console-strip",
+        "@media (max-width: 960px)",
+        "INSPECTOR_WIDTH_STORAGE_KEY",
+    ):
+        assert marker in html, f"missing Scheme A marker in index.html: {marker}"
+
+    # Zero hardcoded private UUID space IDs in index.html or server.py
+    uuid_re = re.compile(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+        re.IGNORECASE,
+    )
+    assert not uuid_re.search(html)
+    assert not uuid_re.search((FRONTEND_DIR / "server.py").read_text(encoding="utf-8"))
+
+
+def test_frontend_js_scheme_a_inspector_collapse_resize_auto_expand_and_progressive_cards() -> None:
+    """Scheme A interactive contract: collapse default, toggle badge, resize/wide persist,
+    auto-expand on answer/cite/memory-banner/trace, inline LaTeX in excerpts, KPI & empty guide."""
+    out = _run_node_harness(
+        r"""
+(async function () {
+  const tracker = makeChatRequestTracker();
+  const page = bootPage({
+    fetch: tracker.fetch,
+    storage: {}
+  });
+  const ui = page.ui;
+  const state = ui.state;
+  await sleep(0);
+
+  // 1. Default collapsed on initial load; toggle shows Inspector · 0.83
+  const initialSnap = {
+    open: state.inspectorOpen,
+    panelHidden: page.els['inspector'].hidden,
+    ariaExpanded: page.els['btn-inspector-toggle'].getAttribute('aria-expanded'),
+    toggleLabelEn: page.els['inspector-toggle-label'].textContent,
+    toggleBadgeInit: page.els['inspector-toggle-badge'].textContent,
+    widthInit: state.inspectorWidth
+  };
+
+  // Switch to ZH and check toggle label + restrained empty guide (zero dev jargon)
+  ui.setLanguage('zh');
+  const zhToggleLabel = page.els['inspector-toggle-label'].textContent;
+  const zhEmptyEv = page.els['inspector-body'].innerHTML;
+  ui.setInspectorTab('trace');
+  const zhEmptyTrace = page.els['inspector-body'].innerHTML;
+
+  ui.setLanguage('en');
+  ui.setInspectorTab('ev');
+  const enEmptyEv = page.els['inspector-body'].innerHTML;
+  ui.setInspectorTab('trace');
+  const enEmptyTrace = page.els['inspector-body'].innerHTML;
+  ui.setInspectorTab('ev');
+
+  // 2. Manual toggle open / wide / restore / close + persistence to localStorage
+  page.els['btn-inspector-toggle'].dispatch('click', {});
+  const afterToggleOpen = {
+    open: state.inspectorOpen,
+    panelHidden: page.els['inspector'].hidden,
+    ariaExpanded: page.els['btn-inspector-toggle'].getAttribute('aria-expanded')
+  };
+
+  page.els['btn-inspector-wide'].dispatch('click', {});
+  const afterWide = {
+    width: state.inspectorWidth,
+    stored: page.storageMap[ui.INSPECTOR_WIDTH_STORAGE_KEY],
+    ariaPressed: page.els['btn-inspector-wide'].getAttribute('aria-pressed'),
+    titleEn: page.els['btn-inspector-wide'].getAttribute('title')
+  };
+
+  page.els['btn-inspector-wide'].dispatch('click', {});
+  const afterRestore = {
+    width: state.inspectorWidth,
+    stored: page.storageMap[ui.INSPECTOR_WIDTH_STORAGE_KEY],
+    ariaPressed: page.els['btn-inspector-wide'].getAttribute('aria-pressed')
+  };
+
+  // Drag-like clamp bounds (min 360, max 640)
+  const clampedLow = ui.applyInspectorWidth(200);
+  const clampedHigh = ui.applyInspectorWidth(999);
+  const customWidth = ui.applyInspectorWidth(488);
+  const storedCustom = page.storageMap[ui.INSPECTOR_WIDTH_STORAGE_KEY];
+
+  // Close via #btn-inspector-close
+  page.els['btn-inspector-close'].dispatch('click', {});
+  const afterClose = {
+    open: state.inspectorOpen,
+    panelHidden: page.els['inspector'].hidden,
+    ariaExpanded: page.els['btn-inspector-toggle'].getAttribute('aria-expanded')
+  };
+
+  // 3. Reload restores persisted inspectorWidth from localStorage (still collapsed initially)
+  const reloaded = bootPage({
+    storage: { [ui.INSPECTOR_WIDTH_STORAGE_KEY]: '512' }
+  });
+  await sleep(0);
+  const reloadedSnap = {
+    open: reloaded.ui.state.inspectorOpen,
+    width: reloaded.ui.state.inspectorWidth
+  };
+
+  // 4. Send a query while collapsed -> auto-expands inspector & badge updates to citation count
+  ui.setRuntimeMode('mock');
+  const sendPromise = ui.sendQuery('How does Self-Attention compute O(1) paths?');
+  await sleep(0);
+  tracker.resolveNext({
+    ok: true,
+    answer: 'Self-Attention scales by \\(\\sqrt{d_k}\\) [Attention, p.4 #1].',
+    evidence_status: 'sufficient',
+    evidence_reason: 'Top passage explains O(1) path length and scaling.',
+    actor_id: 'researcher_alex',
+    session_id: state.sessionsByActor.researcher_alex.sessionId,
+    trace_id: 'aaaa1111bbbb2222cccc3333dddd4444',
+    memory_hits: 3,
+    upstream_latency_ms: 640,
+    mode: 'mock',
+    node_timings: {
+      recall_memory: 30, retrieve: 140, rerank: 80,
+      grade_evidence: 40, generate_with_citations: 310, save_memory: 40
+    },
+    citations: [
+      {
+        chunk_id: 'att_math_01',
+        doc_id: 'transformer_2017',
+        paper_short: 'Attention',
+        page: 4,
+        section: '3.2.1 Scaled Dot-Product Attention',
+        citation: '[Attention, p.4 #1]',
+        rank: 1,
+        score: 0.95,
+        used_in_answer: true,
+        mention_count: 1,
+        has_explicit_page: true,
+        text: 'Self-Attention computes weights with \\(\\sqrt{d_k}\\) and \\(h_t\\) ' +
+          'while cutting path length to $O(1)$ <script>alert(1)</script>.',
+        snippet: 'Self-Attention computes weights with \\(\\sqrt{d_k}\\) and \\(h_t\\)…'
+      }
+    ]
+  });
+  await sendPromise;
+
+  const afterAnswer = {
+    open: state.inspectorOpen,
+    badge: page.els['inspector-toggle-badge'].textContent,
+    evHtml: page.els['inspector-body'].innerHTML
+  };
+
+  // 5. Collapse inspector, then click citation badge -> auto-expands to ev tab + pulse
+  ui.setInspectorOpen(false);
+  const pulseCard = makeNode('div', { class: 'ev-card highlight' });
+  const scrollCalls = [];
+  pulseCard.scrollIntoView = function (o) { scrollCalls.push(o); };
+  page.sandbox.document.querySelector = function (sel) {
+    if (sel === '.ev-card.highlight') return pulseCard;
+    return null;
+  };
+  const activeMsg = ui.getOrCreateSession(state, 'researcher_alex').messages.filter(function (m) {
+    return m.role === 'assistant';
+  })[0];
+  const citeNode = makeNode('button', {
+    'data-msg-id': String(activeMsg.id),
+    'data-citation': '[Attention, p.4 #1]'
+  });
+  const bannerNode = makeNode('div', { class: 'memory-status-banner memory-applied' });
+  const traceBtnNode = makeNode('button', {
+    'data-open-trace': 'true', 'data-msg-id': String(activeMsg.id)
+  });
+  const origQsa = page.els['messages'].querySelectorAll;
+  page.els['messages'].querySelectorAll = function (sel) {
+    if (sel === '.cite-btn') return [citeNode];
+    if (sel === '.memory-status-banner') return [bannerNode];
+    if (sel === '[data-open-trace="true"]') return [traceBtnNode];
+    return [];
+  };
+  ui.renderMessages({ preserveScroll: true });
+
+  citeNode.dispatch('click', { stopPropagation: function () {} });
+  const afterCiteClick = {
+    open: state.inspectorOpen,
+    tab: state.inspectorTab,
+    pulsed: pulseCard.classList.contains('ev-pulse'),
+    scrolled: scrollCalls.length
+  };
+
+  // 6. Collapse inspector, then click purple memory banner (non-link area) -> opens trace tab
+  ui.setInspectorOpen(false);
+  bannerNode.dispatch('click', {
+    stopPropagation: function () {},
+    target: { closest: function () { return null; } }
+  });
+  const afterBannerClick = {
+    open: state.inspectorOpen,
+    tab: state.inspectorTab,
+    traceHtml: page.els['inspector-body'].innerHTML
+  };
+
+  // 7. Collapse inspector, then click Trace trigger button -> opens trace tab
+  ui.setInspectorOpen(false);
+  traceBtnNode.dispatch('click', { stopPropagation: function () {} });
+  const afterTraceBtnClick = {
+    open: state.inspectorOpen,
+    tab: state.inspectorTab
+  };
+
+  page.els['messages'].querySelectorAll = origQsa;
+
+  // 8. Eval tab structure: Hero + Rerank A/B promoted + collapsible Radar & Coverage
+  ui.setInspectorTab('eval');
+  const evalHtml = page.els['inspector-body'].innerHTML;
+
+  // I18N parity & zero CJK in EN
+  const enKeys = Object.keys(ui.I18N.en).sort();
+  const zhKeys = Object.keys(ui.I18N.zh).sort();
+  const enCjkKeys = enKeys.filter(function (k) {
+    return /[\u4e00-\u9fff]/.test(String(ui.I18N.en[k]));
+  });
+
+  process.stdout.write(JSON.stringify({
+    initialSnap,
+    zhToggleLabel,
+    zhEmptyEv,
+    zhEmptyTrace,
+    enEmptyEv,
+    enEmptyTrace,
+    afterToggleOpen,
+    afterWide,
+    afterRestore,
+    clampedLow,
+    clampedHigh,
+    customWidth,
+    storedCustom,
+    afterClose,
+    reloadedSnap,
+    afterAnswer,
+    afterCiteClick,
+    afterBannerClick,
+    afterTraceBtnClick,
+    evalHtml,
+    dictParity: enKeys.join('|') === zhKeys.join('|'),
+    enCjkKeys
+  }));
+})().catch(function (err) {
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+});
+"""
+    )
+
+    assert out["dictParity"] is True
+    assert out["enCjkKeys"] == []
+
+    # 1. Default collapsed on initial entry
+    assert out["initialSnap"] == {
+        "open": False,
+        "panelHidden": True,
+        "ariaExpanded": "false",
+        "toggleLabelEn": "Inspector",
+        "toggleBadgeInit": "0.83",
+        "widthInit": 400,
+    }
+    assert out["zhToggleLabel"] == "检查器"
+
+    # Restrained empty state: 3-row guide, zero dev jargon (memory_hits / trace_id / Waterfall)
+    for empty_html in (out["enEmptyEv"], out["enEmptyTrace"]):
+        assert not CJK_RE.search(empty_html)
+        for jargon in ("memory_hits", "trace_id", "Waterfall"):
+            assert jargon not in empty_html
+    for empty_zh in (out["zhEmptyEv"], out["zhEmptyTrace"]):
+        for jargon in ("memory_hits", "trace_id", "Waterfall"):
+            assert jargon not in empty_zh
+    assert 'data-inspector-empty-guide="true"' in out["enEmptyEv"]
+    assert "Paper Citation Evidence" in out["enEmptyEv"]
+    assert "Cross-Session Memory &amp; Execution Trace" in out["enEmptyEv"]
+    assert "Offline Evaluation Overview" in out["enEmptyEv"]
+    assert "论文引用证据" in out["zhEmptyEv"]
+    assert "跨会话记忆与调用链" in out["zhEmptyEv"]
+    assert "离线评估概览" in out["zhEmptyEv"]
+
+    # 2. Toggle open / wide / restore / clamp / persist / close
+    assert out["afterToggleOpen"] == {"open": True, "panelHidden": False, "ariaExpanded": "true"}
+    assert out["afterWide"] == {
+        "width": 560,
+        "stored": "560",
+        "ariaPressed": "true",
+        "titleEn": "Restore width (400px)",
+    }
+    assert out["afterRestore"] == {"width": 400, "stored": "400", "ariaPressed": "false"}
+    assert out["clampedLow"] == 360
+    assert out["clampedHigh"] == 640
+    assert out["customWidth"] == 488
+    assert out["storedCustom"] == "488"
+    assert out["afterClose"] == {"open": False, "panelHidden": True, "ariaExpanded": "false"}
+    assert out["reloadedSnap"] == {"open": False, "width": 512}
+
+    # 3. Auto-expand on answer + inline LaTeX & highlight in citation excerpt + XSS safety
+    assert out["afterAnswer"]["open"] is True
+    assert out["afterAnswer"]["badge"] == "1"
+    ev_html = out["afterAnswer"]["evHtml"]
+    assert not CJK_RE.search(ev_html)
+    assert '<span class="math-inline">√(<i>d</i><sub>k</sub>)</span>' in ev_html
+    assert '<span class="math-inline"><i>h</i><sub>t</sub></span>' in ev_html
+    assert '<mark class="ev-hl">Self-Attention</mark>' in ev_html
+    assert "<script" not in ev_html.lower()
+    assert "&lt;script&gt;" in ev_html
+    assert "ev-quote-clamp" in ev_html
+
+    # 4. Auto-expand on citation click, memory banner click, and trace trigger click
+    assert out["afterCiteClick"] == {"open": True, "tab": "ev", "pulsed": True, "scrolled": 1}
+    assert out["afterBannerClick"]["open"] is True
+    assert out["afterBannerClick"]["tab"] == "trace"
+    assert out["afterTraceBtnClick"] == {"open": True, "tab": "trace"}
+
+    # 5. Tab 2 KPI 3-card row + Flowchart + Waterfall + bottom single-line Trace footer
+    trace_html = out["afterBannerClick"]["traceHtml"]
+    assert not CJK_RE.search(trace_html)
+    assert 'data-trace-kpi="true"' in trace_html
+    assert 'data-trace-footer="true"' in trace_html
+    assert 'data-trace-meta="true"' in trace_html
+    assert trace_html.index('data-trace-kpi="true"') < trace_html.index(
+        'id="langgraph-flowchart-card"'
+    )
+    assert trace_html.index('id="langgraph-flowchart-card"') < trace_html.index(
+        'data-trace-footer="true"'
+    )
+
+    # 6. Tab 3 Eval: Hero + Radar directly visible (<section>), followed by Rerank A/B & Coverage
+    eval_html = out["evalHtml"]
+    assert '<section class="eval-card eval-radar-card" data-eval-card="radar">' in eval_html
+    assert '<details class="eval-card eval-radar-card' not in eval_html
+    assert 'data-eval-radar="true"' in eval_html.split("<details ")[0]
+    assert eval_html.index('data-eval-card="hero"') < eval_html.index('data-eval-card="radar"')
+    assert eval_html.index('data-eval-card="radar"') < eval_html.index('data-eval-card="rerank-ab"')
+    assert '<details class="eval-card eval-coverage-card eval-details-card"' in eval_html
+
+
+def test_compare_flat_composer_css_contract_and_js_state_linkage() -> None:
+    """Compare View + both sidebars closed enables 3-row edge-aligned flat composer on >=1100px;
+    reverts cleanly on Single Chat View, sidebar open, or inspector open."""
+    html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    for marker in (
+        'id="app-shell"',
+        'id="composer-wrap"',
+        "@media (min-width: 1100px)",
+        ".app-shell.compare-flat-composer #composer-wrap.composer-wrap",
+        ".app-shell.compare-flat-composer .composer-speaker-row",
+        "display: contents;",
+        ".app-shell.compare-flat-composer #composer-speaker-pill",
+        ".app-shell.compare-flat-composer #quick-prompts",
+        ".app-shell.compare-flat-composer #composer-box",
+        ".app-shell.compare-flat-composer #demo-settings",
+        ".app-shell.compare-flat-composer #composer-session-tag",
+        "width: min(330px, calc(100vw - 32px));",
+        "syncComposerLayoutMode",
+    ):
+        assert marker in html, f"missing compare-flat-composer marker: {marker}"
+
+    out = _run_node_harness(
+        r"""
+(async function () {
+  const page = bootPage();
+  const ui = page.ui;
+  await sleep(0);
+
+  // In node harness makeNode initializes hidden = false, so set initial DOM state like HTML
+  page.els['sidebar'].hidden = true;
+  ui.syncComposerLayoutMode();
+
+  function snap() {
+    const shell = page.els['app-shell'];
+    const wrap = page.els['composer-wrap'];
+    return {
+      viewMode: ui.state.viewMode,
+      sidebarHidden: Boolean(page.els['sidebar'].hidden),
+      inspectorOpen: Boolean(ui.state.inspectorOpen),
+      shellHasClass: shell.classList.contains('compare-flat-composer'),
+      shellLayout: shell.getAttribute('data-composer-layout'),
+      shellView: shell.getAttribute('data-view-mode'),
+      wrapHasClass: wrap.classList.contains('composer-flat'),
+      wrapLayout: wrap.getAttribute('data-composer-layout')
+    };
+  }
+
+  const singleBothClosed = snap();
+
+  // Switch to Compare View with both sidebars closed -> flat mode ON
+  ui.setViewMode('compare');
+  const compareBothClosed = snap();
+
+  // Open right inspector -> flat mode OFF immediately
+  ui.setInspectorOpen(true);
+  const compareInspectorOpen = snap();
+
+  // Close right inspector -> flat mode ON again
+  ui.setInspectorOpen(false);
+  const compareInspectorClosedAgain = snap();
+
+  // Open left sidebar via toggle click -> flat mode OFF immediately
+  page.els['sidebar-toggle'].dispatch('click', {});
+  const compareSidebarOpen = snap();
+
+  // Close left sidebar via toggle click -> flat mode ON again
+  page.els['sidebar-toggle'].dispatch('click', {});
+  const compareSidebarClosedAgain = snap();
+
+  // Switch back to Single Chat View -> flat mode OFF
+  ui.setViewMode('single');
+  const backToSingle = snap();
+
+  process.stdout.write(JSON.stringify({
+    singleBothClosed,
+    compareBothClosed,
+    compareInspectorOpen,
+    compareInspectorClosedAgain,
+    compareSidebarOpen,
+    compareSidebarClosedAgain,
+    backToSingle
+  }));
+})().catch(function (err) {
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+});
+"""
+    )
+
+    assert out["singleBothClosed"]["shellHasClass"] is False
+    assert out["singleBothClosed"]["shellLayout"] == "standard"
+    assert out["singleBothClosed"]["wrapHasClass"] is False
+
+    assert out["compareBothClosed"] == {
+        "viewMode": "compare",
+        "sidebarHidden": True,
+        "inspectorOpen": False,
+        "shellHasClass": True,
+        "shellLayout": "compare-flat",
+        "shellView": "compare",
+        "wrapHasClass": True,
+        "wrapLayout": "compare-flat",
+    }
+    assert out["compareInspectorOpen"]["shellHasClass"] is False
+    assert out["compareInspectorOpen"]["shellLayout"] == "standard"
+    assert out["compareInspectorClosedAgain"]["shellHasClass"] is True
+
+    assert out["compareSidebarOpen"]["sidebarHidden"] is False
+    assert out["compareSidebarOpen"]["shellHasClass"] is False
+    assert out["compareSidebarOpen"]["wrapLayout"] == "standard"
+    assert out["compareSidebarClosedAgain"]["sidebarHidden"] is True
+    assert out["compareSidebarClosedAgain"]["shellHasClass"] is True
+
+    assert out["backToSingle"]["viewMode"] == "single"
+    assert out["backToSingle"]["shellHasClass"] is False
+    assert out["backToSingle"]["shellLayout"] == "standard"
+
+
+def test_sidebar_resizer_contract_persistence_keyboard_and_anti_crush_clamp() -> None:
+    """Left sidebar drag handle (#sidebar-resizer): 220-420px clamp, localStorage persistence,
+    double-click/keyboard reset, bilingual aria/title, and mutual anti-crush with right panel."""
+    html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    for marker in (
+        "--sidebar-width: 260px;",
+        'id="sidebar-resizer"',
+        'class="sidebar-resizer"',
+        ".sidebar-resizer",
+        "SIDEBAR_WIDTH_STORAGE_KEY",
+        "applySidebarWidth",
+        "resetSidebarWidth",
+        "getSidebarMaxWidth",
+        "initSidebarResizer",
+        ".app-shell:has(.sidebar[hidden]):has(.inspector[hidden]) .composer-wrap",
+    ):
+        assert marker in html, f"missing sidebar resizer marker: {marker}"
+
+    out = _run_node_harness(
+        r"""
+(async function () {
+  const page = bootPage({ storage: {} });
+  const ui = page.ui;
+  await sleep(0);
+
+  const initSnap = {
+    width: ui.state.sidebarWidth,
+    min: ui.SIDEBAR_MIN_WIDTH,
+    max: ui.SIDEBAR_MAX_WIDTH,
+    def: ui.SIDEBAR_DEFAULT_WIDTH,
+    ariaLabelEn: page.els['sidebar-resizer'].getAttribute('aria-label'),
+    titleEn: page.els['sidebar-resizer'].getAttribute('title'),
+    ariaValNow: page.els['sidebar-resizer'].getAttribute('aria-valuenow')
+  };
+
+  // Bilingual switch updates aria-label & title
+  ui.setLanguage('zh');
+  const zhResizer = {
+    ariaLabelZh: page.els['sidebar-resizer'].getAttribute('aria-label'),
+    titleZh: page.els['sidebar-resizer'].getAttribute('title')
+  };
+  ui.setLanguage('en');
+
+  // Clamp bounds & persistence
+  const clampedLow = ui.applySidebarWidth(120);
+  const clampedHigh = ui.applySidebarWidth(680);
+  const setCustom = ui.applySidebarWidth(348);
+  const storedCustom = page.storageMap[ui.SIDEBAR_WIDTH_STORAGE_KEY];
+
+  // Keyboard ArrowRight (+24), ArrowLeft (-24), Enter (reset to 260)
+  page.els['sidebar-resizer'].dispatch('keydown', {
+    key: 'ArrowRight', preventDefault: function () {}
+  });
+  const afterArrowRight = ui.state.sidebarWidth;
+  page.els['sidebar-resizer'].dispatch('keydown', {
+    key: 'ArrowLeft', preventDefault: function () {}
+  });
+  const afterArrowLeft = ui.state.sidebarWidth;
+  page.els['sidebar-resizer'].dispatch('dblclick', { preventDefault: function () {} });
+  const afterDblClick = {
+    width: ui.state.sidebarWidth,
+    stored: page.storageMap[ui.SIDEBAR_WIDTH_STORAGE_KEY]
+  };
+
+  // Mutual anti-crush clamp at 1280px with right inspector widened to 560px
+  page.sandbox.window.innerWidth = 1280;
+  page.els['sidebar'].hidden = false;
+  ui.setInspectorOpen(true);
+  ui.applyInspectorWidth(560, { persist: false });
+  // Available for sidebar = 1280 - 560 - 420 = 300px
+  const maxSidebarAt1280Wide = ui.getSidebarMaxWidth();
+  const clampedBothOpen = ui.applySidebarWidth(420, { persist: false });
+
+  // Reload restores stored width (360) from localStorage
+  const reloaded = bootPage({
+    storage: { [ui.SIDEBAR_WIDTH_STORAGE_KEY]: '360' }
+  });
+  await sleep(0);
+  const reloadedWidth = reloaded.ui.state.sidebarWidth;
+
+  const enKeys = Object.keys(ui.I18N.en).sort();
+  const zhKeys = Object.keys(ui.I18N.zh).sort();
+  const enCjkKeys = enKeys.filter(function (k) {
+    return /[\u4e00-\u9fff]/.test(String(ui.I18N.en[k]));
+  });
+
+  process.stdout.write(JSON.stringify({
+    initSnap,
+    zhResizer,
+    clampedLow,
+    clampedHigh,
+    setCustom,
+    storedCustom,
+    afterArrowRight,
+    afterArrowLeft,
+    afterDblClick,
+    maxSidebarAt1280Wide,
+    clampedBothOpen,
+    reloadedWidth,
+    dictParity: enKeys.join('|') === zhKeys.join('|'),
+    enCjkKeys
+  }));
+})().catch(function (err) {
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+});
+"""
+    )
+
+    assert out["dictParity"] is True
+    assert out["enCjkKeys"] == []
+    assert out["initSnap"] == {
+        "width": 260,
+        "min": 220,
+        "max": 420,
+        "def": 260,
+        "ariaLabelEn": "Resize sidebar (double-click to reset)",
+        "titleEn": "Drag to resize sidebar (double-click to reset)",
+        "ariaValNow": "260",
+    }
+    assert "拖拽调整左侧栏宽度" in out["zhResizer"]["ariaLabelZh"]
+    assert "拖拽调整左侧栏宽度" in out["zhResizer"]["titleZh"]
+    assert out["clampedLow"] == 220
+    assert out["clampedHigh"] == 420
+    assert out["setCustom"] == 348
+    assert out["storedCustom"] == "348"
+    assert out["afterArrowRight"] == 372
+    assert out["afterArrowLeft"] == 348
+    assert out["afterDblClick"] == {"width": 260, "stored": "260"}
+    assert out["maxSidebarAt1280Wide"] == 300
+    assert out["clampedBothOpen"] == 300
+    assert out["reloadedWidth"] == 360
+
+
+
 
 
 

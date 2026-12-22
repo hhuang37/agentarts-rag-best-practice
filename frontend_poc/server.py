@@ -15,6 +15,8 @@ Environment variables:
   UPSTREAM_TIMEOUT_SECONDS upstream timeout (default 90, clamped to 60..120)
   DEMO_ACCESS_PASSWORD     optional Basic Auth password; empty disables auth
   DEMO_ACCESS_USERNAME     optional Basic Auth username (any non-empty user if empty)
+  AGENTARTS_MEMORY_SPACE_ID optional AgentArts memory space ID for console deep links
+  AGENTARTS_REGION         optional region (defaults to AGENTARTS_MEMORY_REGION or cn-southwest-2)
 
 `POST /api/chat` also accepts an optional boolean `skip_save_memory` (default
 False). When True the BFF forwards `"skip_save_memory": true` inside the Runtime
@@ -53,6 +55,7 @@ INDEX_PATH = BASE_DIR / "index.html"
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
+DEFAULT_AGENTARTS_REGION = "cn-southwest-2"
 DEFAULT_RUNTIME_URL = "http://127.0.0.1:8080/invocations"
 DEFAULT_TIMEOUT_SECONDS = 90.0
 MIN_TIMEOUT_SECONDS = 60.0
@@ -802,6 +805,18 @@ def _demo_auth_enabled() -> bool:
     return bool(_demo_access_password())
 
 
+def _agentarts_memory_space_id() -> str:
+    return (os.getenv("AGENTARTS_MEMORY_SPACE_ID") or "").strip()
+
+
+def _agentarts_region() -> str:
+    return (
+        (os.getenv("AGENTARTS_REGION") or "").strip()
+        or (os.getenv("AGENTARTS_MEMORY_REGION") or "").strip()
+        or DEFAULT_AGENTARTS_REGION
+    )
+
+
 BASIC_AUTH_REALM = 'Basic realm="AgentArts RAG Demo", charset="UTF-8"'
 
 
@@ -888,6 +903,8 @@ def health_payload() -> dict[str, Any]:
         "demo_mock_fallback": _demo_mock_fallback(),
         "upstream_timeout_seconds": _upstream_timeout_seconds(),
         "default_actor_id": DEFAULT_ACTOR_ID,
+        "memory_space_id": _agentarts_memory_space_id(),
+        "agentarts_region": _agentarts_region(),
         "mock_acts": [act["id"] for act in MOCK_ACTS],
     }
 

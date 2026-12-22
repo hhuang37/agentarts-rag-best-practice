@@ -442,3 +442,106 @@ def test_workflow_propagates_llm_model_reasoning_effort_and_spans(tmp_path: Path
             )
     finally:
         retriever.close()
+
+
+def test_safe_refuse_skips_save_memory_even_when_skip_flag_is_false(tmp_path: Path) -> None:
+    """Insufficient-evidence refusals must NOT pollute long-term memory."""
+    workflow, retriever = _build_test_workflow(tmp_path / "traces_refuse_skip")
+    try:
+        res = workflow.invoke(
+            "按这 4 篇论文的实验数据，DeepSeek-R1 和 GPT-5 在 2026 年的推理单价是多少？",
+            actor_id="researcher_alex",
+            session_id="alex_refusal_session",
+            thread_id="thread_refusal_skip",
+            skip_save_memory=False,
+        )
+        assert res["evidence_status"] == "insufficient"
+        assert workflow.memory_client.list_memories("researcher_alex") == []
+        save_span = next(s for s in res["trace"]["spans"] if s["name"] == "save_memory")
+        assert save_span["attributes"]["memory.saved_count"] == 0
+        assert save_span["attributes"]["memory.skipped"] is True
+        assert save_span["attributes"]["memory.skip_reason"] == "insufficient_evidence"
+    finally:
+        retriever.close()
+
+
+def test_recall_memory_uses_bilingual_intent_query_for_english_user_preference(
+    tmp_path: Path,
+) -> None:
+    """Both EN and ZH questions should directly hit English `user_preference` without fallback."""
+    from agentarts_rag.memory.base import MemoryRecord
+
+    class _SpyMemoryClient:
+        def __init__(self) -> None:
+            self.search_calls: list[dict[str, object]] = []
+            self.add_calls: list[dict[str, object]] = []
+
+        def add_messages(self, **kwargs: object) -> list[MemoryRecord]:
+            self.add_calls.append(dict(kwargs))
+            return []
+
+        def search_memories(
+            self,
+            *,
+            actor_id: str,
+            query: str,
+            session_id: str | None = None,
+            strategy_type: str | None = None,
+            top_k: int = 5,
+        ) -> list[MemoryRecord]:
+            self.search_calls.append(
+                {
+                    "actor_id": actor_id,
+                    "query": query,
+                    "session_id": session_id,
+                    "strategy_type": strategy_type,
+                    "top_k": top_k,
+                }
+            )
+            if strategy_type == "user_preference":
+                return [
+                    MemoryRecord(
+                        memory_id="pref_en_1",
+                        actor_id=actor_id,
+                        session_id="alex_pref_en_v1",
+                        strategy_type="user_preference",
+                        content=(
+                            '{"preference": "Prefers all technical answers to start with a '
+                            "one-line conclusion, followed by at most 3 concise bullet points; "
+                            'cite paper short name and page number, highlight engineering costs '
+                            'and limitations."}'
+                        ),
+                    )
+                ]
+            return []
+
+    spy_memory = _SpyMemoryClient()
+    workflow, retriever = _build_test_workflow(tmp_path / "traces_bilingual_recall")
+    workflow.memory_client = spy_memory
+    workflow._graph = workflow._compile_graph()
+    try:
+        res_zh = workflow.invoke(
+            "对比 RAG 和 LoRA 在企业私有知识场景的优缺点？",
+            actor_id="researcher_alex",
+            session_id="alex_zh_cross",
+            thread_id="thread_zh_cross",
+            skip_save_memory=True,
+        )
+        assert res_zh["response_lang"] == "zh"
+        assert res_zh["evidence_status"] == "sufficient"
+        assert check_alex_preference_format(res_zh["answer"]) is True
+        # Exactly 2 searches: user_preference (bilingual intent) + semantic (query); NO fallback!
+        assert len(spy_memory.search_calls) == 2
+        assert spy_memory.search_calls[0]["strategy_type"] == "user_preference"
+        pref_query = str(spy_memory.search_calls[0]["query"]).lower()
+        assert "one-line conclusion" in pref_query
+        assert "一句话结论" in pref_query
+        assert spy_memory.search_calls[1]["strategy_type"] == "semantic"
+        recall_span = next(s for s in res_zh["trace"]["spans"] if s["name"] == "recall_memory")
+        assert recall_span["attributes"]["memory.used_preference_fallback"] is False
+        gen_span = next(
+            s for s in res_zh["trace"]["spans"] if s["name"] == "generate_with_citations"
+        )
+        assert gen_span["attributes"]["llm.used_memory_preference"] is True
+    finally:
+        retriever.close()

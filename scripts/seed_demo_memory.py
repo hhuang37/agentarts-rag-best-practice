@@ -15,9 +15,28 @@ from typing import Any
 
 from agentarts_rag.config import Settings, get_settings
 from agentarts_rag.memory.agentarts_client import AgentArtsMemoryClient
-from agentarts_rag.memory.base import ALEX_PREFERENCE_STATEMENT
+from agentarts_rag.memory.base import (
+    ALEX_PREFERENCE_STATEMENT,
+    ALEX_PREFERENCE_STATEMENT_EN,
+)
 
-DEFAULT_DEMO_MESSAGES: list[dict[str, str]] = [
+DEFAULT_DEMO_MESSAGES_EN: list[dict[str, str]] = [
+    {
+        "role": "user",
+        "content": ALEX_PREFERENCE_STATEMENT_EN,
+    },
+    {
+        "role": "assistant",
+        "content": (
+            "Understood! I have noted your preference: for all future technical questions, "
+            "I will start with a one-line conclusion, followed by at most 3 concise bullet "
+            "points citing paper short names and page numbers, and explicitly highlight "
+            "engineering costs and limitations."
+        ),
+    },
+]
+
+DEFAULT_DEMO_MESSAGES_ZH: list[dict[str, str]] = [
     {
         "role": "user",
         "content": (
@@ -42,6 +61,18 @@ DEFAULT_DEMO_MESSAGES: list[dict[str, str]] = [
         ),
     },
 ]
+
+DEFAULT_DEMO_MESSAGES: list[dict[str, str]] = DEFAULT_DEMO_MESSAGES_EN
+
+
+def get_demo_messages(lang: str = "en") -> list[dict[str, str]]:
+    """Return preference seed messages in the requested language (`en` or `zh`)."""
+    normalized = lang.strip().lower()
+    if normalized == "zh":
+        return list(DEFAULT_DEMO_MESSAGES_ZH)
+    if normalized == "en":
+        return list(DEFAULT_DEMO_MESSAGES_EN)
+    raise ValueError(f"Unsupported lang {lang!r}; expected 'en' or 'zh'.")
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -76,6 +107,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--session-id",
         default="alex_session_a",
         help="Target session_id for Session A seeding (default: alex_session_a).",
+    )
+    parser.add_argument(
+        "--lang",
+        choices=("en", "zh"),
+        default="en",
+        help="Language of the preference seed messages: 'en' (default) or 'zh'.",
     )
     parser.add_argument(
         "--force-extract",
@@ -115,6 +152,7 @@ def main(
 
     missing = cfg.missing_agentarts_memory_vars()
     assistant_id = cfg.agentarts_memory_assistant_id.strip() or None
+    seed_messages = get_demo_messages(args.lang)
 
     if not args.live:
         print("=== AgentArts Demo Memory Seeder (dry-run) ===")
@@ -124,10 +162,11 @@ def main(
         print(f"API Key Set     : {cfg.effective_memory_api_key is not None}")
         print(f"Actor ID        : {args.actor_id}")
         print(f"Session ID      : {args.session_id}")
+        print(f"Language        : {args.lang}")
         print(f"Force Extract   : {args.force_extract}")
         print(f"Wait for Persist: {args.wait}")
-        print(f"Messages Count  : {len(DEFAULT_DEMO_MESSAGES)}")
-        for idx, msg in enumerate(DEFAULT_DEMO_MESSAGES, start=1):
+        print(f"Messages Count  : {len(seed_messages)}")
+        for idx, msg in enumerate(seed_messages, start=1):
             preview = msg["content"].replace("\n", " ")[:90]
             print(f"  [{idx}] ({msg['role']}) {preview}...")
         if missing:
@@ -160,13 +199,13 @@ def main(
 
     print("=== AgentArts Demo Memory Seeder (live) ===")
     print(
-        f"Submitting {len(DEFAULT_DEMO_MESSAGES)} messages for actor_id={args.actor_id}, "
+        f"Submitting {len(seed_messages)} ({args.lang}) messages for actor_id={args.actor_id}, "
         f"session_id={args.session_id}, is_force_extract={args.force_extract} ..."
     )
     active_client.add_messages(
         actor_id=args.actor_id,
         session_id=args.session_id,
-        messages=DEFAULT_DEMO_MESSAGES,
+        messages=seed_messages,
         is_force_extract=args.force_extract,
     )
     print("[OK] Messages submitted to AgentArts Memory.")

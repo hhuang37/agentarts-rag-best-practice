@@ -95,3 +95,24 @@ def test_seed_demo_memory_live_force_extract_and_wait_with_mock_client(
     assert mock_client.added[0]["actor_id"] == "researcher_alex"
     assert mock_client.list_attempts == 2
     assert "Cloud extraction persisted 1 memory record(s)" in out
+
+
+def test_seed_demo_memory_supports_lang_en_and_zh(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    module = _load_seeder_module()
+    cfg = Settings(_env_file=None)
+
+    # Default --lang is en
+    assert module.main(["--dry-run"], settings=cfg) == 0
+    out_en = capsys.readouterr().out
+    assert "Language        : en" in out_en
+    assert "standing preference" in out_en
+    assert "one-line conclusion" in module.get_demo_messages("en")[0]["content"]
+
+    # Explicit --lang zh uses Chinese seed statement
+    assert module.main(["--dry-run", "--lang", "zh"], settings=cfg) == 0
+    out_zh = capsys.readouterr().out
+    assert "Language        : zh" in out_zh
+    assert "一句话结论" in out_zh
+    assert "一句话结论" in module.get_demo_messages("zh")[0]["content"]

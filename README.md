@@ -104,6 +104,7 @@ RETRIEVER_BACKEND=agentarts_kb   # was: local
 - [Project overview](docs/project-overview.md) — story, phases, and evaluation plan
 - [Runtime deployment](docs/runtime-deployment.md) — building and hosting the ARM64 image on AgentArts Runtime
 - [grade_evidence design](docs/grade-evidence-design.md) — why the gate is an LLM judge, not a score threshold
+- [Memory pitfalls & v0.1.7 bugfix postmortem](docs/bugfix-memory-pitfalls.md) — four production pitfalls in long-term memory strategy config, refusal pollution, cross-lingual recall, and bilingual telemetry
 - [Frontend & BFF](frontend_poc/README.md) — the three-column UI, its API contract, and FunctionGraph packaging
 - [ECS deployment](frontend_poc/deploy_ecs/README.md) — one-script hosting of the demo UI
 

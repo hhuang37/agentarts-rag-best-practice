@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import logging
 import time
 from collections.abc import Callable
 from typing import Any
@@ -19,7 +20,30 @@ from agentarts_rag.retrieval.query_rewrite import (
 )
 from agentarts_rag.retrieval.tokenizer import detect_mentioned_papers
 
+logger = logging.getLogger(__name__)
+
 NodeFn = Callable[[RagAgentState], dict[str, Any]]
+
+_PREFERENCE_INTENT_QUERY = (
+    "user answer format preference output style one-line conclusion "
+    "bullet points citations engineering cost limitations "
+    "用户回答格式偏好 输出风格 一句话结论 要点 工程成本 局限"
+)
+_FALLBACK_PREFERENCE_KEYWORDS: tuple[str, ...] = (
+    "偏好",
+    "一句话结论",
+    "不超过3条要点",
+    "≤3",
+    "输出格式",
+    "回答格式",
+    "要求：",
+    "one-line conclusion",
+    "at most 3",
+    "bullet point",
+    "engineering cost",
+    "limitation",
+    "preference",
+)
 
 
 def _accepts_kwarg(fn: Any, kwarg_name: str) -> bool:
@@ -99,10 +123,13 @@ def build_graph_nodes(
             "recall_memory",
             initial_attributes=_common_state_attrs(state, span_kind="RETRIEVER"),
         ) as attrs:
-            # Intentionally leave session_id=None for cross-session long-term memory recall
+            # Intentionally leave session_id=None for cross-session long-term memory recall.
+            # Use a bilingual preference-intent query so both EN and ZH questions reliably hit
+            # `user_preference` records regardless of the technical query wording or language.
+            used_preference_fallback = False
             pref_memories = memory_client.search_memories(
                 actor_id=actor_id,
-                query=query,
+                query=_PREFERENCE_INTENT_QUERY,
                 session_id=None,
                 strategy_type="user_preference",
                 top_k=3,
@@ -111,9 +138,10 @@ def build_graph_nodes(
                 # Some AgentArts Memory spaces store user preferences inside semantic/summary
                 # records rather than a dedicated `user_preference` strategy; run a targeted
                 # preference-intent probe so formatting rules are not crowded out by topic Q&As.
+                used_preference_fallback = True
                 fallback_prefs = memory_client.search_memories(
                     actor_id=actor_id,
-                    query="用户回答格式偏好 输出风格 一句话结论 要点 工程成本 局限",
+                    query=_PREFERENCE_INTENT_QUERY,
                     session_id=None,
                     strategy_type="semantic",
                     top_k=2,
@@ -122,16 +150,8 @@ def build_graph_nodes(
                     rec
                     for rec in fallback_prefs
                     if any(
-                        kw in rec.content
-                        for kw in (
-                            "偏好",
-                            "一句话结论",
-                            "不超过3条要点",
-                            "≤3",
-                            "输出格式",
-                            "回答格式",
-                            "要求：",
-                        )
+                        kw in rec.content or kw in rec.content.lower()
+                        for kw in _FALLBACK_PREFERENCE_KEYWORDS
                     )
                 ]
             semantic_memories = memory_client.search_memories(
@@ -152,6 +172,7 @@ def build_graph_nodes(
             recalled_dicts = [rec.model_dump() for rec in merged]
             attrs["memory.recalled_count"] = len(recalled_dicts)
             attrs["memory.strategies"] = sorted({rec.strategy_type for rec in merged})
+            attrs["memory.used_preference_fallback"] = used_preference_fallback
 
         timings = dict(state.get("node_timings", {}))
         timings["recall_memory"] = round((time.perf_counter() - t0) * 1000.0, 3)
@@ -455,17 +476,28 @@ def build_graph_nodes(
     def save_memory(state: RagAgentState) -> dict[str, Any]:
         t0 = time.perf_counter()
         skip = bool(state.get("skip_save_memory", False))
+        evidence_insufficient = state.get("evidence_status") == "insufficient"
         actor_id = state.get("actor_id", "default")
         session_id = state.get("session_id", "default")
         trace_id = state.get("trace_id", "")
         saved_count = 0
+
+        if skip:
+            skip_reason = "skip_save_memory"
+        elif evidence_insufficient:
+            skip_reason = "insufficient_evidence"
+        elif not actor_id or actor_id == "default":
+            skip_reason = "default_actor"
+        else:
+            skip_reason = ""
+        should_skip = bool(skip_reason)
 
         with trace_recorder.node_span(
             trace_id,
             "save_memory",
             initial_attributes=_common_state_attrs(state, span_kind="CHAIN"),
         ) as attrs:
-            if not skip and actor_id and actor_id != "default":
+            if not should_skip:
                 saved = memory_client.add_messages(
                     actor_id=actor_id,
                     session_id=session_id,
@@ -476,9 +508,18 @@ def build_graph_nodes(
                     metadata={"trace_id": trace_id},
                 )
                 saved_count = len(saved)
+            elif evidence_insufficient:
+                logger.info(
+                    "Skipping save_memory for actor_id=%s session_id=%s "
+                    "(evidence_status=insufficient; safe refusal not persisted).",
+                    actor_id,
+                    session_id,
+                )
 
             attrs["memory.saved_count"] = saved_count
-            attrs["memory.skipped"] = skip or actor_id == "default"
+            attrs["memory.skipped"] = should_skip
+            if skip_reason:
+                attrs["memory.skip_reason"] = skip_reason
 
         timings = dict(state.get("node_timings", {}))
         timings["save_memory"] = round((time.perf_counter() - t0) * 1000.0, 3)

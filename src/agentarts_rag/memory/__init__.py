@@ -3,6 +3,7 @@
 from agentarts_rag.memory.agentarts_client import AgentArtsMemoryClient
 from agentarts_rag.memory.base import (
     ALEX_PREFERENCE_STATEMENT,
+    ALEX_PREFERENCE_STATEMENT_EN,
     BaseMemoryClient,
     InMemoryMockMemoryClient,
     MemoryRecord,
@@ -13,6 +14,7 @@ from agentarts_rag.memory.factory import build_memory_client
 
 __all__ = [
     "ALEX_PREFERENCE_STATEMENT",
+    "ALEX_PREFERENCE_STATEMENT_EN",
     "AgentArtsMemoryClient",
     "BaseMemoryClient",
     "InMemoryMockMemoryClient",

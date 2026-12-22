@@ -28,6 +28,12 @@ _PREFERENCE_CUES = (
     "preference",
     "bullet",
     "concise",
+    "one-line conclusion",
+    "at most 3",
+    "engineering cost",
+    "limitation",
+    "paper short name",
+    "page number",
 )
 
 
@@ -190,6 +196,13 @@ class InMemoryMockMemoryClient:
 ALEX_PREFERENCE_STATEMENT = (
     "记住我的回答偏好：以后所有技术问题都请用「一句话结论 + 不超过3条要点」的结构回答，"
     "每条必须标注论文简称与页码（例如 [论文简称, p.X]），并主动点出工程成本与局限。"
+)
+
+ALEX_PREFERENCE_STATEMENT_EN = (
+    "Please remember my standing preference for all technical questions going forward: "
+    "always start with a one-line conclusion, followed by at most 3 concise bullet points. "
+    "Every bullet point must cite the paper short name and page number (e.g., [RAG, p.2]), "
+    "and explicitly highlight engineering costs and limitations."
 )
 
 
