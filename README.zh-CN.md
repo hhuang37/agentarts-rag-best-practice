@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">
-    <img src="./assets/demo/demo-poster.png" width="100%" alt="演示视频封面：三栏 AgentArts RAG 界面与 Alex / Sam 记忆隔离对比，点击原地播放 7 分钟讲解">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="演示视频封面：AgentArts RAG 演示界面与 Alex / Sam 记忆隔离对比，点击原地播放 7 分钟讲解">
   </a>
 </p>
 
@@ -29,24 +29,24 @@
 
 ## 实景展示
 
-三栏 Web UI 就在本仓库（`frontend_poc/`——纯标准库 BFF + 一个静态页面，无需 Node、无需构建）。以下两张截图均取自离线演示模式：零云费、响应完全确定。
+本仓库自带项目**最终默认演示前端**（`frontend_poc/`——纯标准库 BFF + 一个静态页面，无需 Node、无需构建）：左侧可收起、可拖宽的侧栏 + 中间对话区 + 右侧可开关的 Inspector 抽屉（「论文引用 / Citations」与「记忆 & Trace」页签，另有评估概览）。顶栏只保留标题、侧栏入口、语言切换与 Inspector 按钮；模型与推理强度、连接详情都收在输入框左下的「演示设置」里。以下两张截图均取自本地 8001 端口的最终版式、离线演示模式：零云费、响应完全确定。
 
 **1 对 1 切片溯源。** 回答中的蓝色 `[论文, p.X]` 角标与右栏证据卡一一对应——点击角标即高亮对应切片，附页码、章节与相关度分数。跨会话记忆（召回 3 条偏好）自动约束回答格式：
 
 <p align="center">
-  <img src="./assets/readme/demo-citations.png" width="100%" alt="三栏界面：第 2 幕跨文档对比。回答引用 [RAG, p.10] 与 [LoRA, p.1]；右栏高亮显示对应证据卡及页码章节">
+  <img src="./assets/readme/demo-citations.png" width="100%" alt="8001 最终版式：第 2 幕跨文档对比。回答引用 [RAG, p.10] 与 [LoRA, p.1]；右侧 Inspector 高亮显示对应证据卡及页码章节">
 </p>
 
 **多用户记忆严格隔离。** 并排对比视图中，Alex 与 Sam 提出*同一*问题：Alex 一侧命中 3 条 AgentArts 记忆偏好；作为 0 记忆对照组的 Sam 得到标准中性回答，绝不继承 Alex 的格式偏好：
 
 <p align="center">
-  <img src="./assets/readme/demo-memory-isolation.png" width="100%" alt="Alex 与 Sam 同题并排对比：Alex 显示 memory_hits 3 并注入偏好，Sam 显示 memory_hits 0 严格隔离">
+  <img src="./assets/readme/demo-memory-isolation.png" width="100%" alt="8001 最终版式：Alex 与 Sam 同题并排对比，Alex 命中 3 条记忆并注入偏好、Sam 命中 0 条严格隔离；右侧 Inspector 停在「记忆 & Trace」页签">
 </p>
 
 ## 运行架构
 
 <p align="center">
-  <img src="./assets/readme/architecture-zh.svg" width="100%" alt="架构：三栏 Web UI 与零依赖 BFF、AgentArts Runtime 运行 LangGraph 7 节点状态图、可插拔的检索/记忆/大模型/观测评估后端">
+  <img src="./assets/readme/architecture-zh.svg" width="100%" alt="架构：最终默认演示前端（可收起侧栏、中间对话区、右侧 Inspector）与零依赖 BFF、AgentArts Runtime 运行 LangGraph 7 节点状态图、可插拔的检索/记忆/大模型/观测评估后端">
 </p>
 
 语料为下列 4 篇论文，切块为 188 条确定性切片（`data/processed/chunks.jsonl`），`chunk_id` 与页码稳定，离线评测结果可精确复现：
@@ -76,13 +76,13 @@ uv run python scripts/run_demo.py --mode offline
 
 脚本按剧本完整走一遍：跨会话记忆召回、RAG vs LoRA 跨论文对比、Sam 隔离对照、触发证据门控的库外提问、每一轮的 trace_id——全程离线，无需密钥、不发网络请求。
 
-**3. 打开三栏 UI**
+**3. 打开最终默认演示前端（8001 主预览）**
 
 ```bash
-uv run python frontend_poc/server.py
+PORT=8001 uv run python frontend_poc/server.py
 ```
 
-浏览器打开 <http://127.0.0.1:8000>。保持 **Offline Demo** 模式即可零云费探索五幕演示；接真实后端随时可做。
+浏览器打开 <http://127.0.0.1:8001>。这是项目最终默认演示版式与本地主预览端口；把模式保持为 **Offline Demo**（在输入框左下的「演示设置」中）即可零云费探索五幕演示，接真实后端随时可做。端口 **8000** 保留为旧版备份与 FunctionGraph 兼容默认端口：`server.py` 默认仍为 8000，ECS / FunctionGraph 脚本不受影响。Windows PowerShell 中先用 `$env:PORT=8001` 设置端口。
 
 **切换华为云 AgentArts（可选）。** 复制 `.env.example` 为 `.env` 填入凭据，改一行即可——LangGraph 业务代码零改动：
 
@@ -105,7 +105,7 @@ RETRIEVER_BACKEND=agentarts_kb   # 原值: local
 - [Runtime 部署](docs/runtime-deployment.md)——构建 ARM64 镜像并托管到 AgentArts Runtime
 - [grade_evidence 设计](docs/grade-evidence-design.md)——为什么门控用 LLM 裁判而不是分数阈值
 - [长期记忆避坑实录（v0.1.7 Bugfix）](docs/bugfix-memory-pitfalls.md)——策略错配、安全拒答污染、跨语种偏好检索与双语埋点 4 个生产 Bug 单复盘
-- [前端与 BFF](frontend_poc/README.md)——三栏 UI、API 契约与 FunctionGraph 打包
+- [前端与 BFF](frontend_poc/README.md)——最终默认演示前端、API 契约与 FunctionGraph 打包
 - [ECS 部署](frontend_poc/deploy_ecs/README.md)——演示 UI 的一键托管
 
 ## 许可证

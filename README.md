@@ -19,7 +19,7 @@ A Chinese-language walkthrough of the project: the four-paper corpus, the 7-node
 
 <p align="center">
   <a href="https://hhuang37.github.io/agentarts-rag-best-practice/demo.html">
-    <img src="./assets/demo/demo-poster.png" width="100%" alt="Demo video poster — the three-column AgentArts RAG UI with the Alex / Sam memory-isolation comparison; click to play the 7-minute walkthrough inline">
+    <img src="./assets/demo/demo-poster.png" width="100%" alt="Demo video poster — the AgentArts RAG demo UI with the Alex / Sam memory-isolation comparison; click to play the 7-minute walkthrough inline">
   </a>
 </p>
 
@@ -29,24 +29,24 @@ A Chinese-language walkthrough of the project: the four-paper corpus, the 7-node
 
 ## Real proof
 
-The three-column web UI ships in this repo (`frontend_poc/` — a pure-stdlib BFF plus one static page, no Node, no build step). Both screenshots below were captured from the offline demo mode, which runs with zero cloud cost and deterministic responses.
+This repo ships the project's **final default demo UI** (`frontend_poc/` — a pure-stdlib BFF plus one static page, no Node, no build step): a collapsible, resizable left sidebar, a center chat area, and a toggleable right **Inspector** drawer with **Citations** and **Memory & Trace** tabs (plus an evaluation overview). The top bar carries only the title, sidebar toggle, language switch and Inspector button; model / reasoning-effort selection and connection details live in the collapsed **Demo Settings** at the lower left of the composer. Both screenshots below were captured from the final UI on local port **8001** in offline demo mode, with zero cloud cost and deterministic responses.
 
 **1-to-1 citation tracing.** Blue `[Paper, p.X]` badges in the answer map to evidence cards in the right panel — click one and the matching slice highlights, with page, section, and relevance score. Cross-session memory (3 recalled preferences) shapes the answer format:
 
 <p align="center">
-  <img src="./assets/readme/demo-citations.png" width="100%" alt="Three-column UI: Act 2 cross-paper comparison. The answer cites [RAG, p.10] and [LoRA, p.1]; the right panel shows the highlighted evidence card with page and section">
+  <img src="./assets/readme/demo-citations.png" width="100%" alt="Final 8001 demo UI, Act 2 cross-paper comparison: the answer cites [RAG, p.10] and [LoRA, p.1], and the open right-side Inspector shows the highlighted evidence card with page and section">
 </p>
 
 **Strict multi-user memory isolation.** Alex and Sam ask the *same* question in a paired side-by-side view. Alex gets 3 recalled preferences from AgentArts Memory; Sam, the 0-memory control, gets a neutral answer that never inherits Alex's format:
 
 <p align="center">
-  <img src="./assets/readme/demo-memory-isolation.png" width="100%" alt="Alex vs Sam side-by-side compare on the same question: Alex shows memory_hits 3 with preference injection, Sam shows memory_hits 0 with strict isolation">
+  <img src="./assets/readme/demo-memory-isolation.png" width="100%" alt="Final 8001 demo UI: Alex vs Sam side-by-side compare on the same question, Alex shows memory_hits 3 with preference injection and Sam memory_hits 0 with strict isolation; the right Inspector is on the Memory & Trace tab">
 </p>
 
 ## Architecture
 
 <p align="center">
-  <img src="./assets/readme/architecture.svg" width="100%" alt="Architecture: three-column web UI with a zero-dependency BFF, an AgentArts Runtime running the LangGraph 7-node state graph, and pluggable backends for retrieval, memory, LLM, observability and evaluation">
+  <img src="./assets/readme/architecture.svg" width="100%" alt="Architecture: final default demo UI (collapsible sidebar, center chat area, right-side Inspector) with a zero-dependency BFF, an AgentArts Runtime running the LangGraph 7-node state graph, and pluggable backends for retrieval, memory, LLM, observability and evaluation">
 </p>
 
 The corpus is the four papers below, chunked into 188 deterministic slices (`data/processed/chunks.jsonl`) with stable `chunk_id` and page numbers, so offline evaluation is exactly reproducible:
@@ -76,13 +76,13 @@ uv run python scripts/run_demo.py --mode offline
 
 This plays the scripted story end-to-end: cross-session memory recall, cross-paper RAG vs LoRA comparison, Sam's isolation control, an out-of-corpus question that trips the evidence gate, and a trace ID for every turn — all offline, no keys, no network.
 
-**3. Open the three-column UI**
+**3. Open the final default demo UI (port 8001)**
 
 ```bash
-uv run python frontend_poc/server.py
+PORT=8001 uv run python frontend_poc/server.py
 ```
 
-Then open <http://127.0.0.1:8000>. Leave the mode on **Offline Demo** to explore the five acts with zero cloud cost, or wire a real backend later.
+Then open <http://127.0.0.1:8001>. This is the project's final default demo layout and the local main preview port; leave the mode on **Offline Demo** (under **Demo Settings**, lower left of the composer) to explore the five acts with zero cloud cost, or wire a real backend later. Port **8000** remains the old-version backup and the FunctionGraph-compatible default: `server.py` still defaults to 8000, and the ECS / FunctionGraph scripts are unchanged. On Windows PowerShell, set the port first with `$env:PORT=8001`.
 
 **Switch to Huawei Cloud AgentArts (optional).** Copy `.env.example` to `.env`, fill in your credentials, and flip one line — the LangGraph code does not change:
 
@@ -105,7 +105,7 @@ RETRIEVER_BACKEND=agentarts_kb   # was: local
 - [Runtime deployment](docs/runtime-deployment.md) — building and hosting the ARM64 image on AgentArts Runtime
 - [grade_evidence design](docs/grade-evidence-design.md) — why the gate is an LLM judge, not a score threshold
 - [Memory pitfalls & v0.1.7 bugfix postmortem](docs/bugfix-memory-pitfalls.md) — four production pitfalls in long-term memory strategy config, refusal pollution, cross-lingual recall, and bilingual telemetry
-- [Frontend & BFF](frontend_poc/README.md) — the three-column UI, its API contract, and FunctionGraph packaging
+- [Frontend & BFF](frontend_poc/README.md) — the final default demo UI, its API contract, and FunctionGraph packaging
 - [ECS deployment](frontend_poc/deploy_ecs/README.md) — one-script hosting of the demo UI
 
 ## License

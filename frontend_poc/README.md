@@ -1,13 +1,13 @@
-# AgentArts RAG 轻量三栏前端原型 + 轻量 BFF（frontend_poc）
+# AgentArts RAG 最终默认演示前端 + 轻量 BFF（frontend_poc）
 
-本目录是面向客户演示的零第三方依赖前端原型：纯 Python 3.10+ 标准库 BFF（`server.py`）+ 纯静态三栏页面（`index.html`）。浏览器只与本服务的 `/healthz`、`/api/chat` 交互，不直连 AgentArts Runtime，也不在页面或代码中出现任何密钥。
+本目录是项目最终默认的客户演示前端：纯 Python 3.10+ 标准库 BFF（`server.py`）+ 一个静态页面（`index.html`），仍保持零第三方前端依赖、无需 Node 与构建步骤。最终版式为「左侧可收起/可拖宽侧栏 + 中间对话区 + 右侧可开关 Inspector 抽屉（论文引用 / 记忆 & Trace 双页签，另有评估概览）」；顶栏仅标题、侧栏入口、语言切换与 Inspector 按钮，输入框左下是默认收起的「演示设置」（模型/推理强度、运行模式与连接详情）。浏览器只与本服务的 `/healthz`、`/api/chat` 交互，不直连 AgentArts Runtime，也不在页面或代码中出现任何密钥。
 
 ## 1. 目录内容
 
 | 文件 | 说明 |
 | --- | --- |
 | `server.py` | 轻量 BFF：`GET /`、`GET /healthz`、`POST /api/chat`；默认监听 `127.0.0.1:8000` |
-| `index.html` | 三栏交互原型：左栏资料空间/模式/身份/五幕，中栏多轮对话与可点击引用角标，右栏「论文引用证据 / 记忆 & Trace 链路」双页签 |
+| `index.html` | 最终默认版式：可收起/可拖宽左栏（资料空间、模式、身份、五幕）、中间对话区与可点击引用角标、可开关右侧 Inspector 抽屉（论文引用 / 记忆 & Trace 双页签 + 评估概览），输入框左下默认收起「演示设置」 |
 | `bootstrap` | FunctionGraph HTTP 函数启动脚本（纯 LF、无 BOM）；探测 Python 路径后 `exec "$PYTHON_BIN" -u "$RUNTIME_CODE_ROOT/server.py"` |
 | `build_fg_zip.py` | 生成 `dist/agentarts-rag-frontend-poc.zip`（仅打包 `bootstrap`、`server.py`、`index.html`）并自检 |
 | `fg_probe.py` | 华为云 FunctionGraph / APIG 只读探查与 PoC 脚本（**绝不进入 zip**，运行时从 CSV 读取凭据，不内嵌密钥） |
@@ -20,19 +20,22 @@
 # 终端 1：启动 AgentArts Runtime（默认 127.0.0.1:8080，读取仓库 .env，勿打印其内容）
 uv run --no-sync python app.py
 
-# 终端 2：启动前端 BFF（默认 127.0.0.1:8000）
-uv run --no-sync python frontend_poc/server.py
-# 或：python frontend_poc/server.py   （仅依赖标准库，任意 Python 3.10+ 均可）
+# 终端 2：启动前端 BFF（本地主预览端口 8001）
+PORT=8001 uv run --no-sync python frontend_poc/server.py
+# Windows PowerShell: $env:PORT=8001; uv run --no-sync python frontend_poc/server.py
+# 或：PORT=8001 python frontend_poc/server.py   （仅依赖标准库，任意 Python 3.10+ 均可）
 ```
 
-浏览器打开 <http://127.0.0.1:8000>。页面顶栏会调用 `/healthz` 显示当前模式、脱敏后的 Runtime 地址与 API Key 是否已配置；默认 `auto` 模式在配置了 `RUNTIME_INVOCATIONS_URL` 时走真实代理，否则走离线五幕演示。
+浏览器打开 <http://127.0.0.1:8001>，这是项目最终默认演示版式的本地主预览端口。端口 **8000** 仅作为旧版备份与 FunctionGraph 兼容默认端口保留：`server.py` 默认端口仍是 8000（不改），ECS / FunctionGraph 部署脚本不受影响。
+
+顶栏只显示标题、侧栏入口、语言切换与 Inspector 按钮；运行模式（实时后端 / 离线演示）、LLM 模型与推理强度在输入框左下的「演示设置」中切换，展开其中的「连接详情」可看到页面调用 `/healthz` 得到的后端模式、脱敏后的 Runtime 地址与 API Key 是否已配置。默认 `auto` 模式在配置了 `RUNTIME_INVOCATIONS_URL` 时走真实代理，否则走离线五幕演示。
 
 ### 环境变量
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | BFF 监听地址；FunctionGraph HTTP 函数要求绑定 `127.0.0.1` |
-| `PORT` | `8000` | BFF 监听端口；FunctionGraph HTTP 函数统一开放 `8000` |
+| `PORT` | `8000` | BFF 监听端口（默认值不变）；本地主预览显式设为 `8001`，FunctionGraph HTTP 函数统一开放 `8000` |
 | `RUNTIME_INVOCATIONS_URL` | `http://127.0.0.1:8080/invocations`（仅文档默认；未显式配置时视为未配置，`auto` 解析为 mock） | Runtime 推理入口 URL |
 | `RUNTIME_API_KEY` | 空 | 可选；配置后 BFF 转发时附加 `Authorization: Bearer <RUNTIME_API_KEY>`。**只从环境变量读取，绝不回显、不写入日志或响应** |
 | `DEMO_MOCK_FALLBACK` | 空（false） | `1`/`true` 开启：`auto` 模式代理失败时降级为离线演示并返回 `fallback=true` |
@@ -139,7 +142,7 @@ python frontend_poc/build_fg_zip.py
 ### 5.4 cn-southwest-2 实测结论（2026-12-19）
 
 - 可用运行时列表包含 `http` 与 `Python3.10` / `Python3.12`；已用 `fg_probe.py create` 创建 `poc-rag-frontend-test`（`runtime=http`、`handler=bootstrap`、256MB、30s、`user_data={"DEMO_MOCK_FALLBACK":"1"}`），bootstrap 在云端选中了 Python 3.10 路径并成功拉起 `server.py`。
-- 使用官方 `InvokeFunction` 同步测试调用（`X-Cff-Request-Version: v1`，APIG 风格 HTTP 事件）模拟 `GET /` 与 `GET /healthz`，两次响应 `statusCode` 均为 `200`（响应体 Base64 编码，`/` 为三栏 HTML，`/healthz` 为 mock 模式 JSON）。
+- 使用官方 `InvokeFunction` 同步测试调用（`X-Cff-Request-Version: v1`，APIG 风格 HTTP 事件）模拟 `GET /` 与 `GET /healthz`，两次响应 `statusCode` 均为 `200`（响应体 Base64 编码，`/` 为新版演示 HTML，`/healthz` 为 mock 模式 JSON）。
 - APIG 专享版实例数 `0`；共享版存量接口 `GET /v1.0/apigw/api-groups` 返回 `404 APIGW.0101`（官方文档：共享版已下线，仅存量用户可用）。函数 URL 接口在文档中存在且 `ShowFunctionUrl` 返回 200（空配置），但 `CreateFunctionUrl` 在本账号/区域返回 `500 FSS.0500`（`IAM` 与 `NONE` 两种鉴权均失败），因此**目前无法零成本暴露公网 URL，需购买 APIG 专享版实例（按版本 + 公网带宽计费）**。
 - 函数 `poc-rag-frontend-test` 保留供查验（无固定月费，按调用计费且在免费额度内；LTS 日志默认 `enable_lts_log=true`）；可用 `python frontend_poc/fg_probe.py delete` 或在控制台随时删除。
 
